@@ -17,6 +17,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { exportarReporteConsolidadoAPdf } from '../../utils/pdfConsolidadoInstitucional.js';
+import { validarRangoFechas } from '../../utils/dateRangeFilter.js';
 
 interface RegistroReporteItem {
   _id: string;
@@ -78,6 +79,8 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
   const [legajo, setLegajo] = useState('');
   const [dni, setDni] = useState('');
   const [turno, setTurno] = useState('');
+  const [fechaDesde, setFechaDesde] = useState('');
+  const [fechaHasta, setFechaHasta] = useState('');
 
   // Estados de descarga, búsqueda y feedback
   const [resultados, setResultados] = useState<RegistroReporteItem[]>([]);
@@ -113,6 +116,8 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
     legajo: string;
     dni: string;
     turno: string;
+    fechaDesde: string;
+    fechaHasta: string;
   }) => {
     const params = new URLSearchParams();
     if (criterios.rol.trim()) params.append('rol', criterios.rol.trim());
@@ -120,21 +125,28 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
     if (criterios.legajo.trim()) params.append('legajo', criterios.legajo.trim());
     if (criterios.dni.trim()) params.append('dni', criterios.dni.trim());
     if (criterios.turno.trim()) params.append('turno', criterios.turno.trim());
+    if (criterios.fechaDesde.trim()) params.append('fechaDesde', criterios.fechaDesde.trim());
+    if (criterios.fechaHasta.trim()) params.append('fechaHasta', criterios.fechaHasta.trim());
     return params.toString();
   };
 
-  const filtrosActivosCount = [rol, cargo, legajo, dni, turno].filter(
+  const filtrosActivosCount = [rol, cargo, legajo, dni, turno, fechaDesde, fechaHasta].filter(
     (v) => v.trim() !== ''
   ).length;
 
   const handleBuscar = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    const errFecha = validarRangoFechas(fechaDesde, fechaHasta);
+    if (errFecha) {
+      setErrorMsg(errFecha);
+      return;
+    }
     setBuscando(true);
     setErrorMsg(null);
     setExitoMsg(null);
     try {
       const token = localStorage.getItem('token');
-      const queryStr = construirParams({ rol, cargo, legajo, dni, turno });
+      const queryStr = construirParams({ rol, cargo, legajo, dni, turno, fechaDesde, fechaHasta });
       const url = `/api/no-docente/reportes-consolidados${queryStr ? `?${queryStr}` : ''}`;
 
       const res = await fetch(url, {
@@ -161,6 +173,8 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
     setLegajo('');
     setDni('');
     setTurno('');
+    setFechaDesde('');
+    setFechaHasta('');
     setResultados([]);
     setBusquedaRealizada(false);
     setErrorMsg(null);
@@ -184,6 +198,8 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
       if (legajo) criteriosTexto.push(`Legajo: ${legajo}`);
       if (dni) criteriosTexto.push(`DNI: ${dni}`);
       if (turno) criteriosTexto.push(`Turno: ${turno}`);
+      if (fechaDesde) criteriosTexto.push(`Desde: ${fechaDesde}`);
+      if (fechaHasta) criteriosTexto.push(`Hasta: ${fechaHasta}`);
     }
 
     return exportarReporteConsolidadoAPdf({
@@ -196,12 +212,17 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
 
   // Descargar según los filtros seleccionados (si no hay filtros, descarga todo por defecto)
   const handleDescargar = async () => {
+    const errFecha = validarRangoFechas(fechaDesde, fechaHasta);
+    if (errFecha) {
+      setErrorMsg(errFecha);
+      return;
+    }
     setDescargando('filtrado');
     setErrorMsg(null);
     setExitoMsg(null);
     try {
       const token = localStorage.getItem('token');
-      const queryStr = construirParams({ rol, cargo, legajo, dni, turno });
+      const queryStr = construirParams({ rol, cargo, legajo, dni, turno, fechaDesde, fechaHasta });
       const url = `/api/no-docente/reportes-consolidados${queryStr ? `?${queryStr}` : ''}`;
 
       const res = await fetch(url, {
@@ -281,7 +302,7 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
           onSubmit={handleBuscar}
           className={`p-6 space-y-5 ${buscando || busquedaRealizada ? 'border-b border-slate-200' : ''}`}
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
             {/* Rol */}
             <div>
               <label htmlFor="rep-rol" className="block text-xs font-bold text-slate-600 mb-1.5">
@@ -373,6 +394,44 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
                 <option value="Tarde">Tarde</option>
                 <option value="Noche">Noche</option>
               </select>
+            </div>
+
+            {/* Fecha Desde */}
+            <div>
+              <label htmlFor="rep-fecha-desde" className="block text-xs font-bold text-slate-600 mb-1.5">
+                Fecha Desde
+              </label>
+              <input
+                id="rep-fecha-desde"
+                type="date"
+                value={fechaDesde}
+                max={fechaHasta || undefined}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFechaDesde(val);
+                  setErrorMsg(validarRangoFechas(val, fechaHasta));
+                }}
+                className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+
+            {/* Fecha Hasta */}
+            <div>
+              <label htmlFor="rep-fecha-hasta" className="block text-xs font-bold text-slate-600 mb-1.5">
+                Fecha Hasta
+              </label>
+              <input
+                id="rep-fecha-hasta"
+                type="date"
+                value={fechaHasta}
+                min={fechaDesde || undefined}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFechaHasta(val);
+                  setErrorMsg(validarRangoFechas(fechaDesde, val));
+                }}
+                className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
             </div>
           </div>
 

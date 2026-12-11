@@ -33,6 +33,7 @@ import {
   IKPISResumen,
   IAsistenciaDocenteItem,
 } from '../../utils/pdfReportes.js';
+import { validarRangoFechas, fechaEnRango } from '../../utils/dateRangeFilter.js';
 
 interface ReportesViewProps {
   usuario: IUser | null;
@@ -64,9 +65,14 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ usuario }) => {
   const [busquedaDocente, setBusquedaDocente] = useState('');
   const [filtroEstadoDocente, setFiltroEstadoDocente] = useState<'Todos' | 'Presente' | 'Ausente' | 'Licencia' | 'Tardanza'>('Todos');
   const [filtroDocenteId, setFiltroDocenteId] = useState<string>('todos');
+  const [fechaDesde, setFechaDesde] = useState('');
+  const [fechaHasta, setFechaHasta] = useState('');
+  const [errorFechas, setErrorFechas] = useState<string | null>(null);
   const [busquedaAplicada, setBusquedaAplicada] = useState('');
   const [estadoAplicado, setEstadoAplicado] = useState<'Todos' | 'Presente' | 'Ausente' | 'Licencia' | 'Tardanza'>('Todos');
   const [docenteAplicado, setDocenteAplicado] = useState<string>('todos');
+  const [fechaDesdeAplicada, setFechaDesdeAplicada] = useState('');
+  const [fechaHastaAplicada, setFechaHastaAplicada] = useState('');
 
   // Modal Carga Asistencia Docente
   const [isAsistenciaModalOpen, setIsAsistenciaModalOpen] = useState(false);
@@ -120,9 +126,17 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ usuario }) => {
   // Filtrado de la tabla de asistencia docente al ejecutar Buscar
   const handleBuscarAsistencias = (e: React.FormEvent) => {
     e.preventDefault();
+    const errFecha = validarRangoFechas(fechaDesde, fechaHasta);
+    if (errFecha) {
+      setErrorFechas(errFecha);
+      return;
+    }
+    setErrorFechas(null);
     setBusquedaAplicada(busquedaDocente);
     setEstadoAplicado(filtroEstadoDocente);
     setDocenteAplicado(filtroDocenteId);
+    setFechaDesdeAplicada(fechaDesde);
+    setFechaHastaAplicada(fechaHasta);
   };
 
   const asistenciasFiltradas = useMemo(() => {
@@ -136,6 +150,11 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ usuario }) => {
       if (docenteAplicado !== 'todos') {
         const idItem = typeof item.docente_id === 'object' ? item.docente_id?._id : item.docente_id;
         if (idItem !== docenteAplicado) return false;
+      }
+
+      // Filtro por Rango de Fechas
+      if ((fechaDesdeAplicada || fechaHastaAplicada) && !fechaEnRango(item.fecha, fechaDesdeAplicada, fechaHastaAplicada)) {
+        return false;
       }
 
       // Filtro por Texto libre (Nombre, Apellido, DNI, Observación)
@@ -153,7 +172,7 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ usuario }) => {
 
       return true;
     });
-  }, [asistenciasDocentes, estadoAplicado, docenteAplicado, busquedaAplicada]);
+  }, [asistenciasDocentes, estadoAplicado, docenteAplicado, busquedaAplicada, fechaDesdeAplicada, fechaHastaAplicada]);
 
   // Manejo de Notificaciones
   const mostrarMensajeExito = (texto: string) => {
@@ -629,90 +648,146 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ usuario }) => {
         {/* Barra de Filtros interactiva */}
         <form
           onSubmit={handleBuscarAsistencias}
-          className="px-6 py-3.5 bg-slate-50/70 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3"
+          className="px-6 py-3.5 bg-slate-50/70 border-b border-slate-200/80 space-y-2.5"
         >
-          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-            {/* Buscador libre */}
-            <div className="relative min-w-[220px]">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={busquedaDocente}
-                onChange={(e) => setBusquedaDocente(e.target.value)}
-                placeholder="Buscar por docente o DNI..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
-              />
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+              {/* Buscador libre */}
+              <div className="relative min-w-[200px]">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={busquedaDocente}
+                  onChange={(e) => setBusquedaDocente(e.target.value)}
+                  placeholder="Buscar por docente o DNI..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+                />
+              </div>
 
-            {/* Filtro por estado */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-slate-500 font-medium">Estado:</span>
-              <select
-                value={filtroEstadoDocente}
-                onChange={(e) => setFiltroEstadoDocente(e.target.value as any)}
-                className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700"
-              >
-                <option value="Todos">Todos</option>
-                <option value="Presente">Presente</option>
-                <option value="Ausente">Ausente</option>
-                <option value="Licencia">Licencia</option>
-                <option value="Tardanza">Tardanza</option>
-              </select>
-            </div>
+              {/* Filtro por estado */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-500 font-medium">Estado:</span>
+                <select
+                  value={filtroEstadoDocente}
+                  onChange={(e) => setFiltroEstadoDocente(e.target.value as any)}
+                  className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700"
+                >
+                  <option value="Todos">Todos</option>
+                  <option value="Presente">Presente</option>
+                  <option value="Ausente">Ausente</option>
+                  <option value="Licencia">Licencia</option>
+                  <option value="Tardanza">Tardanza</option>
+                </select>
+              </div>
 
-            {/* Filtro por docente específico */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-slate-500 font-medium">Docente:</span>
-              <select
-                value={filtroDocenteId}
-                onChange={(e) => setFiltroDocenteId(e.target.value)}
-                className="max-w-[190px] px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700 truncate"
-              >
-                <option value="todos">Todos los docentes</option>
-                {docentes.map((d) => (
-                  <option key={d._id} value={d._id}>
-                    {d.apellido}, {d.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
+              {/* Filtro por docente específico */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-500 font-medium">Docente:</span>
+                <select
+                  value={filtroDocenteId}
+                  onChange={(e) => setFiltroDocenteId(e.target.value)}
+                  className="max-w-[180px] px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700 truncate"
+                >
+                  <option value="todos">Todos los docentes</option>
+                  {docentes.map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {d.apellido}, {d.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span>Buscar</span>
-            </button>
-          </div>
+              {/* Fecha Desde */}
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="rep-doc-fecha-desde" className="text-xs text-slate-500 font-medium">
+                  Desde:
+                </label>
+                <input
+                  id="rep-doc-fecha-desde"
+                  type="date"
+                  value={fechaDesde}
+                  max={fechaHasta || undefined}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFechaDesde(val);
+                    setErrorFechas(validarRangoFechas(val, fechaHasta));
+                  }}
+                  className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700"
+                />
+              </div>
 
-          <div className="text-xs text-slate-500 font-medium flex items-center gap-2">
-            <span>
-              Mostrando <strong className="text-slate-800">{asistenciasFiltradas.length}</strong> de{' '}
-              {asistenciasDocentes.length} registros
-            </span>
-            {(busquedaDocente ||
-              filtroEstadoDocente !== 'Todos' ||
-              filtroDocenteId !== 'todos' ||
-              busquedaAplicada ||
-              estadoAplicado !== 'Todos' ||
-              docenteAplicado !== 'todos') && (
+              {/* Fecha Hasta */}
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="rep-doc-fecha-hasta" className="text-xs text-slate-500 font-medium">
+                  Hasta:
+                </label>
+                <input
+                  id="rep-doc-fecha-hasta"
+                  type="date"
+                  value={fechaHasta}
+                  min={fechaDesde || undefined}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFechaHasta(val);
+                    setErrorFechas(validarRangoFechas(fechaDesde, val));
+                  }}
+                  className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700"
+                />
+              </div>
+
               <button
-                type="button"
-                onClick={() => {
-                  setBusquedaDocente('');
-                  setFiltroEstadoDocente('Todos');
-                  setFiltroDocenteId('todos');
-                  setBusquedaAplicada('');
-                  setEstadoAplicado('Todos');
-                  setDocenteAplicado('todos');
-                }}
-                className="text-[11px] text-blue-600 hover:underline cursor-pointer"
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
               >
-                Limpiar filtros
+                <Search className="w-3.5 h-3.5" />
+                <span>Buscar</span>
               </button>
-            )}
+            </div>
+
+            <div className="text-xs text-slate-500 font-medium flex items-center gap-2">
+              <span>
+                Mostrando <strong className="text-slate-800">{asistenciasFiltradas.length}</strong> de{' '}
+                {asistenciasDocentes.length} registros
+              </span>
+              {(busquedaDocente ||
+                filtroEstadoDocente !== 'Todos' ||
+                filtroDocenteId !== 'todos' ||
+                fechaDesde ||
+                fechaHasta ||
+                busquedaAplicada ||
+                estadoAplicado !== 'Todos' ||
+                docenteAplicado !== 'todos' ||
+                fechaDesdeAplicada ||
+                fechaHastaAplicada) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBusquedaDocente('');
+                    setFiltroEstadoDocente('Todos');
+                    setFiltroDocenteId('todos');
+                    setFechaDesde('');
+                    setFechaHasta('');
+                    setErrorFechas(null);
+                    setBusquedaAplicada('');
+                    setEstadoAplicado('Todos');
+                    setDocenteAplicado('todos');
+                    setFechaDesdeAplicada('');
+                    setFechaHastaAplicada('');
+                  }}
+                  className="text-[11px] text-blue-600 hover:underline cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
+              )}
+            </div>
           </div>
+
+          {errorFechas && (
+            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorFechas}</span>
+            </div>
+          )}
         </form>
 
         {/* Tabla */}

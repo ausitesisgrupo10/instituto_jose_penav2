@@ -20,14 +20,29 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Trash2,
 } from 'lucide-react';
-import { IRegistroAcademico, IUser } from '../types.js';
+import { GravedadSancion, IRegistroAcademico, IUser } from '../types.js';
 import { Modal } from './Modal.js';
 import {
   exportarFaltasSancionesDocenteAPdf,
   FaltaSancionPdfRow,
 } from '../utils/pdfFaltasSancionesDocente.js';
+import { validarRangoFechas } from '../utils/dateRangeFilter.js';
+import {
+  TIPOLOGIAS_ASISTENCIA_RN02,
+  TipologiaAsistenciaRN02,
+  formatearNumeroDecimalAr,
+  formatearPesoFaltaAr,
+  redondearDosDecimales,
+  resolverPesoYTipologiaAsistencia,
+  sugerirTardanzaPorHorario,
+} from '../utils/inasistenciasRn02.js';
+import {
+  NIVELES_GRAVEDAD_RN03,
+  obtenerPesoSancionRN03,
+  resolverGravedadSancionRN03,
+} from '../utils/sancionesRn03.js';
+import { DIRECTOR_NOTIF_EVENT } from './DirectorNotificacionesBell.js';
 
 interface AlumnoAsignatura {
   id: string;
@@ -52,20 +67,7 @@ interface DocenteRegistrosSancionesPanelProps {
   usuario: IUser | null;
 }
 
-const CONCEPTOS_ASISTENCIA = [
-  'Presente',
-  'Ausente',
-  'Tardanza',
-  'Media Falta',
-  'Ausente Justificado',
-];
-
-const CONCEPTOS_SANCION = [
-  'Llamado de atención',
-  'Amonestación',
-  'Apercibimiento',
-  'Suspensión',
-];
+const CONCEPTOS_ASISTENCIA_RN02 = TIPOLOGIAS_ASISTENCIA_RN02;
 
 function extraerFechaIso(fechaRaw?: string): string {
   if (!fechaRaw) return '';
@@ -93,14 +95,16 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
   const [buscando, setBuscando] = useState(false);
   const [descargandoPdf, setDescargandoPdf] = useState<'todo' | 'filtrado' | null>(null);
 
-  // Filtros de búsqueda (DNI o Fecha calendario + Tipo)
+  // Filtros de búsqueda (DNI, Fecha Desde / Hasta + Tipo)
   const [dniFiltro, setDniFiltro] = useState('');
-  const [fechaFiltro, setFechaFiltro] = useState('');
+  const [fechaDesde, setFechaDesde] = useState('');
+  const [fechaHasta, setFechaHasta] = useState('');
   const [tipoFiltro, setTipoFiltro] = useState<'todos' | 'inasistencia' | 'sancion'>('todos');
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [feedbackExito, setFeedbackExito] = useState<string | null>(null);
 
-  const fechaFiltroRef = useRef<HTMLInputElement | null>(null);
+  const fechaDesdeRef = useRef<HTMLInputElement | null>(null);
+  const fechaHastaRef = useRef<HTMLInputElement | null>(null);
   const fechaModalRef = useRef<HTMLInputElement | null>(null);
 
   // Modal Crear / Modificar Asistencia o Sanción
@@ -110,7 +114,10 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
   const [tipoModal, setTipoModal] = useState<'inasistencia' | 'sancion'>('inasistencia');
   const [materiaIdModal, setMateriaIdModal] = useState('');
   const [alumnoIdModal, setAlumnoIdModal] = useState('');
-  const [valorModal, setValorModal] = useState('Ausente');
+  const [valorModal, setValorModal] = useState('Inasistencia injustificada');
+  const [articuloAECModal, setArticuloAECModal] = useState('');
+  const [descargoAlumnoModal, setDescargoAlumnoModal] = useState('');
+  const [horarioRegistroModal, setHorarioRegistroModal] = useState('');
   const [fechaModal, setFechaModal] = useState(() => new Date().toISOString().split('T')[0]);
   const [observacionModal, setObservacionModal] = useState('');
   const [errorModal, setErrorModal] = useState<string | null>(null);
@@ -148,12 +155,20 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
   const consultarRegistros = useCallback(
     async (criterios?: {
       dni?: string;
-      fecha?: string;
+      fechaDesde?: string;
+      fechaHasta?: string;
       tipo?: 'todos' | 'inasistencia' | 'sancion';
     }) => {
       const dniVal = (criterios?.dni ?? dniFiltro).replace(/\D/g, '').trim();
-      const fechaVal = (criterios?.fecha ?? fechaFiltro).trim();
+      const desdeVal = (criterios?.fechaDesde ?? fechaDesde).trim();
+      const hastaVal = (criterios?.fechaHasta ?? fechaHasta).trim();
       const tipoVal = criterios?.tipo ?? tipoFiltro;
+
+      const errFecha = validarRangoFechas(desdeVal, hastaVal);
+      if (errFecha) {
+        setErrorBanner(errFecha);
+        return;
+      }
 
       setBuscando(true);
       setErrorBanner(null);
@@ -168,7 +183,8 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
           params.append('tipos', tipoVal);
         }
         if (dniVal) params.append('dni', dniVal);
-        if (fechaVal) params.append('fecha', fechaVal);
+        if (desdeVal) params.append('fechaDesde', desdeVal);
+        if (hastaVal) params.append('fechaHasta', hastaVal);
 
         const res = await fetch(`/api/registros?${params.toString()}`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -188,12 +204,12 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
         setBuscando(false);
       }
     },
-    [dniFiltro, fechaFiltro, tipoFiltro]
+    [dniFiltro, fechaDesde, fechaHasta, tipoFiltro]
   );
 
   useEffect(() => {
     cargarMisMaterias();
-    consultarRegistros({ dni: '', fecha: '', tipo: 'todos' });
+    consultarRegistros({ dni: '', fechaDesde: '', fechaHasta: '', tipo: 'todos' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -236,7 +252,14 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
     const primeraMat = materiasDocente[0] || null;
     setMateriaIdModal(primeraMat ? String(primeraMat.materia_id) : '');
     setAlumnoIdModal(primeraMat?.alumnos?.[0] ? String(primeraMat.alumnos[0].id) : '');
-    setValorModal(tipoInicial === 'inasistencia' ? 'Ausente' : 'Amonestación');
+    setValorModal(
+      tipoInicial === 'inasistencia'
+        ? 'Inasistencia injustificada'
+        : 'Observación / Llamado de atención'
+    );
+    setArticuloAECModal('');
+    setDescargoAlumnoModal('');
+    setHorarioRegistroModal('');
     setFechaModal(new Date().toISOString().split('T')[0]);
     setObservacionModal('');
     setIsModalOpen(true);
@@ -256,7 +279,25 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
     setTipoModal(tipoReg);
     setMateriaIdModal(matObj?._id ? String(matObj._id) : String(reg.materia_id));
     setAlumnoIdModal(aluObj?._id ? String(aluObj._id) : String(reg.alumno_id));
-    setValorModal(reg.valor || (tipoReg === 'inasistencia' ? 'Ausente' : 'Amonestación'));
+    if (tipoReg === 'inasistencia') {
+      const rn02 = resolverPesoYTipologiaAsistencia({
+        tipologiaAsistencia: reg.tipologiaAsistencia,
+        valor: reg.valor,
+        peso_falta: reg.peso_falta,
+        horarioRegistro: reg.horarioRegistro,
+        observacion: reg.observacion,
+      });
+      setValorModal(rn02.tipologia);
+      setHorarioRegistroModal(reg.horarioRegistro || '');
+      setArticuloAECModal('');
+      setDescargoAlumnoModal('');
+    } else {
+      const cfgSanc = resolverGravedadSancionRN03(reg.gravedad, reg.valor);
+      setValorModal(cfgSanc.gravedad);
+      setArticuloAECModal(reg.articuloAEC || '');
+      setDescargoAlumnoModal(reg.descargoAlumno || '');
+      setHorarioRegistroModal('');
+    }
     setFechaModal(extraerFechaIso(reg.fecha) || new Date().toISOString().split('T')[0]);
     setObservacionModal(reg.observacion || '');
     setIsModalOpen(true);
@@ -312,14 +353,32 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
         Authorization: `Bearer ${token}`,
       };
 
-      const payload = {
+      const cfgInas =
+        tipoModal === 'inasistencia'
+          ? CONCEPTOS_ASISTENCIA_RN02.find((t) => t.tipologia === valorModal) ||
+            CONCEPTOS_ASISTENCIA_RN02[4]
+          : null;
+
+      const cfgSanc =
+        tipoModal === 'sancion' ? resolverGravedadSancionRN03(valorModal) : null;
+
+      const payload: Record<string, any> = {
         alumno_id: alumnoIdModal,
         materia_id: materiaIdModal,
         tipo: tipoModal,
-        valor: valorModal.trim(),
+        valor: cfgInas ? cfgInas.tipologia : cfgSanc ? cfgSanc.gravedad : valorModal.trim(),
+        tipologiaAsistencia: cfgInas ? cfgInas.tipologia : undefined,
+        peso_falta: cfgInas ? cfgInas.peso : undefined,
+        horarioRegistro: tipoModal === 'inasistencia' ? horarioRegistroModal.trim() : undefined,
         fecha: fechaModal,
         observacion: observacionModal.trim(),
       };
+
+      if (cfgSanc) {
+        payload.gravedad = cfgSanc.gravedad;
+        payload.articuloAEC = articuloAECModal.trim();
+        payload.descargoAlumno = descargoAlumnoModal.trim();
+      }
 
       const url =
         modoEdicion && registroEditandoId
@@ -345,9 +404,12 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
           ? 'Registro actualizado correctamente y sincronizado en el legajo del alumno.'
           : tipoModal === 'inasistencia'
           ? 'Asistencia / falta registrada correctamente en el legajo del alumno.'
-          : 'Sanción registrada correctamente en el legajo del alumno.'
+          : cfgSanc?.cambiaEstadoACondicional
+          ? 'Sanción grave registrada: estado de convivencia pasado a "Condicional" y alerta enviada al Panel Directivo.'
+          : 'Incidencia disciplinaria registrada correctamente en el legajo del alumno.'
       );
       await consultarRegistros();
+      window.dispatchEvent(new Event(DIRECTOR_NOTIF_EVENT));
     } catch {
       setErrorModal('No se pudo conectar con el servidor.');
     } finally {
@@ -355,44 +417,22 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
     }
   };
 
-  // Eliminar registro
-  const handleEliminar = async (id: string) => {
-    if (!confirm('¿Confirma que desea eliminar este registro de asistencia o sanción?')) return;
-    setErrorBanner(null);
-    setFeedbackExito(null);
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/registros/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        setErrorBanner(err.error || 'No se pudo eliminar el registro.');
-        return;
-      }
-      setFeedbackExito('Registro eliminado correctamente.');
-      await consultarRegistros();
-    } catch {
-      setErrorBanner('Error de conexión al eliminar el registro.');
-    }
-  };
-
   // Buscar con criterios
   const handleBuscar = (e: React.FormEvent) => {
     e.preventDefault();
     setFeedbackExito(null);
-    consultarRegistros({ dni: dniFiltro, fecha: fechaFiltro, tipo: tipoFiltro });
+    consultarRegistros({ dni: dniFiltro, fechaDesde, fechaHasta, tipo: tipoFiltro });
   };
 
   // Limpiar criterios y restaurar listado ASC
   const handleLimpiar = () => {
     setDniFiltro('');
-    setFechaFiltro('');
+    setFechaDesde('');
+    setFechaHasta('');
     setTipoFiltro('todos');
     setErrorBanner(null);
     setFeedbackExito(null);
-    consultarRegistros({ dni: '', fecha: '', tipo: 'todos' });
+    consultarRegistros({ dni: '', fechaDesde: '', fechaHasta: '', tipo: 'todos' });
   };
 
   // Formatear filas para PDF
@@ -417,14 +457,19 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
           ? `${curObj.nombre_curso} - ${secObj.nombre_seccion}`
           : secObj?.nombre_seccion || 'Sin asignar';
 
+      const cfgSancPdf =
+        r.tipo === 'sancion' ? resolverGravedadSancionRN03(r.gravedad, r.valor) : null;
+
       return {
         fecha: formatearFechaAr(r.fecha),
         dni: aluObj?.dni || '-',
         apellidoNombre: aluObj ? `${aluObj.apellido}, ${aluObj.nombre}` : 'N/A',
         cursoDivision,
         asignatura: matObj?.nombre_materia || '-',
-        tipo: r.tipo === 'sancion' ? 'Sanción' : 'Asistencia / Falta',
-        valor: r.valor || '-',
+        tipo: r.tipo === 'sancion' ? 'Sanción (RN-03)' : 'Asistencia / Falta',
+        valor: cfgSancPdf
+          ? `Nivel ${cfgSancPdf.nivel} · ${cfgSancPdf.gravedad}${cfgSancPdf.computaNumericamente ? '' : ' (0 comp.)'}`
+          : r.valor || '-',
         observacion: r.observacion || '-',
       };
     });
@@ -466,12 +511,20 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
   // Descargar según un criterio en formato PDF
   const handleDescargarFiltradoPdf = async () => {
     const dniLimpio = dniFiltro.replace(/\D/g, '').trim();
-    const fechaLimpia = fechaFiltro.trim();
-    const hayCriterio = Boolean(dniLimpio || fechaLimpia || tipoFiltro !== 'todos');
+    const desdeLimpia = fechaDesde.trim();
+    const hastaLimpia = fechaHasta.trim();
+
+    const errFecha = validarRangoFechas(desdeLimpia, hastaLimpia);
+    if (errFecha) {
+      setErrorBanner(errFecha);
+      return;
+    }
+
+    const hayCriterio = Boolean(dniLimpio || desdeLimpia || hastaLimpia || tipoFiltro !== 'todos');
 
     if (!hayCriterio) {
       setErrorBanner(
-        'Para usar "Descargar", ingrese al menos un criterio de búsqueda (DNI, Fecha o Tipo) o utilice "Descargar Todo".'
+        'Para usar "Descargar", ingrese al menos un criterio de búsqueda (DNI, Fecha Desde/Hasta o Tipo) o utilice "Descargar Todo".'
       );
       return;
     }
@@ -485,7 +538,8 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
       params.append('orden', 'asc');
       params.append('tipos', tipoFiltro === 'todos' ? 'inasistencia,sancion' : tipoFiltro);
       if (dniLimpio) params.append('dni', dniLimpio);
-      if (fechaLimpia) params.append('fecha', fechaLimpia);
+      if (desdeLimpia) params.append('fechaDesde', desdeLimpia);
+      if (hastaLimpia) params.append('fechaHasta', hastaLimpia);
 
       const res = await fetch(`/api/registros?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -502,7 +556,8 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
 
       const criteriosTexto: string[] = [];
       if (dniLimpio) criteriosTexto.push(`DNI: ${dniLimpio}`);
-      if (fechaLimpia) criteriosTexto.push(`Fecha: ${formatearFechaAr(fechaLimpia)}`);
+      if (desdeLimpia) criteriosTexto.push(`Desde: ${formatearFechaAr(desdeLimpia)}`);
+      if (hastaLimpia) criteriosTexto.push(`Hasta: ${formatearFechaAr(hastaLimpia)}`);
       if (tipoFiltro !== 'todos') {
         criteriosTexto.push(`Tipo: ${tipoFiltro === 'sancion' ? 'Sanciones' : 'Asistencias / Faltas'}`);
       }
@@ -521,28 +576,62 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
     }
   };
 
-  // Estadísticas rápidas visibles
+  // Estadísticas rápidas visibles (computadas según pesos RN-02)
   const totalFaltas = useMemo(
     () =>
-      registrosOrdenadosAsc.filter(
-        (r) =>
-          r.tipo === 'inasistencia' &&
-          String(r.valor || '').trim().toLowerCase() !== 'presente'
-      ).length,
+      redondearDosDecimales(
+        registrosOrdenadosAsc
+          .filter((r) => r.tipo === 'inasistencia')
+          .reduce((acc, r) => {
+            const rn02 = resolverPesoYTipologiaAsistencia({
+              tipologiaAsistencia: r.tipologiaAsistencia,
+              valor: r.valor,
+              peso_falta: r.peso_falta,
+              horarioRegistro: r.horarioRegistro,
+              observacion: r.observacion,
+            });
+            return acc + rn02.peso;
+          }, 0)
+      ),
     [registrosOrdenadosAsc]
   );
 
   const totalPresentes = useMemo(
     () =>
-      registrosOrdenadosAsc.filter(
-        (r) =>
-          r.tipo === 'inasistencia' &&
-          String(r.valor || '').trim().toLowerCase() === 'presente'
-      ).length,
+      registrosOrdenadosAsc.filter((r) => {
+        if (r.tipo !== 'inasistencia') return false;
+        const rn02 = resolverPesoYTipologiaAsistencia({
+          tipologiaAsistencia: r.tipologiaAsistencia,
+          valor: r.valor,
+          peso_falta: r.peso_falta,
+          horarioRegistro: r.horarioRegistro,
+          observacion: r.observacion,
+        });
+        return rn02.estadoBase === 'Presente';
+      }).length,
     [registrosOrdenadosAsc]
   );
 
   const totalSanciones = useMemo(
+    () =>
+      redondearDosDecimales(
+        registrosOrdenadosAsc
+          .filter((r) => r.tipo === 'sancion')
+          .reduce(
+            (acc, r) =>
+              acc +
+              obtenerPesoSancionRN03({
+                gravedad: r.gravedad,
+                valor: r.valor,
+                pesoSancion: r.pesoSancion,
+              }),
+            0
+          )
+      ),
+    [registrosOrdenadosAsc]
+  );
+
+  const totalActasSancion = useMemo(
     () => registrosOrdenadosAsc.filter((r) => r.tipo === 'sancion').length,
     [registrosOrdenadosAsc]
   );
@@ -609,9 +698,11 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 flex items-center justify-between shadow-xs">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Faltas / Tardanzas
+              Cómputo Faltas / Tardanzas (RN-02)
             </p>
-            <p className="text-2xl font-extrabold text-amber-700 mt-0.5">{totalFaltas}</p>
+            <p className="text-2xl font-extrabold text-amber-700 mt-0.5 tabular-nums">
+              {formatearNumeroDecimalAr(totalFaltas)}
+            </p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
             <ClipboardCheck className="w-5 h-5" />
@@ -621,9 +712,14 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 flex items-center justify-between shadow-xs">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Sanciones Disciplinarias
+              Sanciones Computadas (RN-03)
             </p>
-            <p className="text-2xl font-extrabold text-rose-700 mt-0.5">{totalSanciones}</p>
+            <p className="text-2xl font-extrabold text-rose-700 mt-0.5 tabular-nums">
+              {formatearNumeroDecimalAr(totalSanciones)}
+            </p>
+            <span className="text-[10px] text-slate-500 tabular-nums">
+              de {totalActasSancion} {totalActasSancion === 1 ? 'incidencia' : 'incidencias'} AEC
+            </span>
           </div>
           <div className="w-10 h-10 rounded-lg bg-[#f8d7da] text-[#842029] flex items-center justify-center">
             <AlertTriangle className="w-5 h-5" />
@@ -634,7 +730,7 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
       {/* Buscador por DNI o Fecha (Calendario) + Descargas PDF + Botón Buscar */}
       <section className="bg-white rounded-xl border border-slate-200/80 shadow-xs overflow-hidden">
         <form onSubmit={handleBuscar} className="p-6 border-b border-slate-200 space-y-4 bg-slate-50/50">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Búsqueda por DNI */}
             <div>
               <label htmlFor="rs-dni" className="block text-xs font-bold text-slate-600 mb-1.5">
@@ -651,19 +747,47 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
               />
             </div>
 
-            {/* Búsqueda por Fecha (Calendario) */}
+            {/* Fecha Desde */}
             <div>
-              <label htmlFor="rs-fecha" className="block text-xs font-bold text-slate-600 mb-1.5">
-                Buscar por Fecha (Calendario)
+              <label htmlFor="rs-fecha-desde" className="block text-xs font-bold text-slate-600 mb-1.5">
+                Fecha Desde
               </label>
-              <div className="relative" onClick={() => abrirCalendario(fechaFiltroRef)}>
+              <div className="relative" onClick={() => abrirCalendario(fechaDesdeRef)}>
                 <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  ref={fechaFiltroRef}
-                  id="rs-fecha"
+                  ref={fechaDesdeRef}
+                  id="rs-fecha-desde"
                   type="date"
-                  value={fechaFiltro}
-                  onChange={(e) => setFechaFiltro(e.target.value)}
+                  value={fechaDesde}
+                  max={fechaHasta || undefined}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFechaDesde(val);
+                    setErrorBanner(validarRangoFechas(val, fechaHasta));
+                  }}
+                  className="w-full text-xs pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
+                />
+              </div>
+            </div>
+
+            {/* Fecha Hasta */}
+            <div>
+              <label htmlFor="rs-fecha-hasta" className="block text-xs font-bold text-slate-600 mb-1.5">
+                Fecha Hasta
+              </label>
+              <div className="relative" onClick={() => abrirCalendario(fechaHastaRef)}>
+                <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={fechaHastaRef}
+                  id="rs-fecha-hasta"
+                  type="date"
+                  value={fechaHasta}
+                  min={fechaDesde || undefined}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFechaHasta(val);
+                    setErrorBanner(validarRangoFechas(fechaDesde, val));
+                  }}
                   className="w-full text-xs pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
                 />
               </div>
@@ -809,13 +933,27 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                       : secObj?.nombre_seccion || 'Sin asignar';
 
                   const esSancion = r.tipo === 'sancion';
-                  const esPresente =
-                    !esSancion && String(r.valor || '').trim().toLowerCase() === 'presente';
+                  const rn02Row = !esSancion
+                    ? resolverPesoYTipologiaAsistencia({
+                        tipologiaAsistencia: r.tipologiaAsistencia,
+                        valor: r.valor,
+                        peso_falta: r.peso_falta,
+                        horarioRegistro: r.horarioRegistro,
+                        observacion: r.observacion,
+                      })
+                    : null;
+                  const esPresente = rn02Row?.estadoBase === 'Presente';
+                  const esTardanza = rn02Row?.estadoBase === 'Tardanza';
 
                   return (
                     <tr key={r._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3.5 px-4 font-mono font-semibold text-slate-700 whitespace-nowrap">
                         {formatearFechaAr(r.fecha)}
+                        {!esSancion && r.horarioRegistro && (
+                          <span className="block text-[10px] text-slate-400">
+                            {r.horarioRegistro} hs
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 font-mono text-slate-600 whitespace-nowrap">
                         {aluObj?.dni || '-'}
@@ -833,19 +971,55 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${
                             esSancion
                               ? 'bg-[#f8d7da] text-[#842029] border-[#f5c2c7]'
                               : esPresente
                               ? 'bg-[#d1e7dd] text-[#0f5132] border-[#badbcc]'
-                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                              : esTardanza
+                              ? 'bg-amber-50 text-amber-800 border-amber-300'
+                              : 'bg-[#f8d7da] text-[#842029] border-[#f5c2c7]'
                           }`}
                         >
-                          {esSancion ? 'Sanción' : 'Asistencia / Falta'}
+                          {esSancion
+                            ? 'Sanción'
+                            : esPresente
+                            ? 'Regular (Asistencia)'
+                            : esTardanza
+                            ? 'Preventivo (Tardanza)'
+                            : 'Falta Computada'}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
-                        {r.valor}
+                        {esSancion ? (
+                          (() => {
+                            const cfgSanc = resolverGravedadSancionRN03(r.gravedad, r.valor);
+                            return (
+                              <div>
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${cfgSanc.badgeClass}`}
+                                >
+                                  Nivel {cfgSanc.nivel} · {cfgSanc.gravedad}
+                                </span>
+                                <span className="block text-[10px] font-normal text-slate-500 mt-0.5 tabular-nums">
+                                  {cfgSanc.computaNumericamente
+                                    ? `Computa ${obtenerPesoSancionRN03(r)} sanc.`
+                                    : 'Preventiva (sin cómputo numérico)'}
+                                  {cfgSanc.cambiaEstadoACondicional
+                                    ? ' · Condicional · Gabinete + Firma Tutor'
+                                    : ''}
+                                </span>
+                              </div>
+                            );
+                          })()
+                        ) : (
+                          <div>
+                            <span>{rn02Row?.tipologia}</span>
+                            <span className="block text-[10px] font-mono tabular-nums font-normal text-slate-500">
+                              Peso RN-02: {formatearPesoFaltaAr(rn02Row?.peso ?? 0)}
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 text-slate-600 max-w-xs truncate">
                         {r.observacion || <span className="italic text-slate-400">Sin observaciones</span>}
@@ -859,14 +1033,6 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                           >
                             <Edit3 className="w-3 h-3" />
                             <span>Editar</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleEliminar(r._id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#dc3545] hover:bg-red-700 text-white font-semibold text-xs rounded-md transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                            <span>Eliminar</span>
                           </button>
                         </div>
                       </td>
@@ -911,12 +1077,16 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
               onChange={(e) => {
                 const nuevo = e.target.value as 'inasistencia' | 'sancion';
                 setTipoModal(nuevo);
-                setValorModal(nuevo === 'inasistencia' ? 'Ausente' : 'Amonestación');
+                setValorModal(
+                  nuevo === 'inasistencia'
+                    ? 'Inasistencia injustificada'
+                    : 'Observación / Llamado de atención'
+                );
               }}
               className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
             >
-              <option value="inasistencia">Asistencia / Inasistencia</option>
-              <option value="sancion">Sanción Disciplinaria</option>
+              <option value="inasistencia">Asistencia / Inasistencia (RN-02)</option>
+              <option value="sancion">Sanción Disciplinaria (RN-03 · AEC)</option>
             </select>
           </div>
 
@@ -976,84 +1146,178 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
             </select>
           </div>
 
-          {/* Concepto / Estado y Fecha */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
-                {tipoModal === 'inasistencia' ? 'Estado / Concepto' : 'Tipo de Sanción'}
-              </label>
-              <select
-                value={
-                  (tipoModal === 'inasistencia' ? CONCEPTOS_ASISTENCIA : CONCEPTOS_SANCION).includes(
-                    valorModal
-                  )
-                    ? valorModal
-                    : '__otro__'
-                }
-                onChange={(e) => {
-                  if (e.target.value !== '__otro__') {
-                    setValorModal(e.target.value);
-                  } else {
-                    setValorModal('');
-                  }
-                }}
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
-              >
-                {(tipoModal === 'inasistencia' ? CONCEPTOS_ASISTENCIA : CONCEPTOS_SANCION).map(
-                  (opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  )
-                )}
-                <option value="__otro__">Otro (especificar debajo)...</option>
-              </select>
-            </div>
+          {tipoModal === 'inasistencia' ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                    Tipología Reglamentaria (RN-02)
+                  </label>
+                  <select
+                    value={
+                      CONCEPTOS_ASISTENCIA_RN02.some((c) => c.tipologia === valorModal)
+                        ? valorModal
+                        : 'Inasistencia injustificada'
+                    }
+                    onChange={(e) => setValorModal(e.target.value as TipologiaAsistenciaRN02)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                  >
+                    {CONCEPTOS_ASISTENCIA_RN02.map((opt) => (
+                      <option key={opt.tipologia} value={opt.tipologia}>
+                        {opt.etiquetaCorta}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
-                Fecha
-              </label>
-              <div className="relative" onClick={() => abrirCalendario(fechaModalRef)}>
-                <input
-                  ref={fechaModalRef}
-                  type="date"
-                  value={fechaModal}
-                  onChange={(e) => setFechaModal(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 cursor-pointer"
-                  required
-                />
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                    Fecha
+                  </label>
+                  <div className="relative" onClick={() => abrirCalendario(fechaModalRef)}>
+                    <input
+                      ref={fechaModalRef}
+                      type="date"
+                      value={fechaModal}
+                      onChange={(e) => setFechaModal(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 cursor-pointer"
+                      required
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* Texto libre editable del concepto para permitir personalización o ajuste fino */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
-              Detalle del Concepto / Valor
-            </label>
-            <input
-              type="text"
-              value={valorModal}
-              onChange={(e) => setValorModal(e.target.value)}
-              placeholder={
-                tipoModal === 'inasistencia'
-                  ? 'Ej: Ausente, Presente, Media Falta, Tardanza...'
-                  : 'Ej: Amonestación, Llamado de atención, Suspensión...'
-              }
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
-              required
-            />
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                    Horario de Llegada (opcional)
+                  </label>
+                  <input
+                    type="time"
+                    value={horarioRegistroModal}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setHorarioRegistroModal(val);
+                      if (val && valorModal.startsWith('Tardanza')) {
+                        const sug = sugerirTardanzaPorHorario(val);
+                        setValorModal(sug.tipologia);
+                      }
+                    }}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                  />
+                </div>
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+                  <span className="font-semibold text-slate-600">Peso RN-02:</span>
+                  <span className="font-mono font-bold text-[#1b2a4a] tabular-nums">
+                    {formatearPesoFaltaAr(
+                      CONCEPTOS_ASISTENCIA_RN02.find((c) => c.tipologia === valorModal)?.peso ?? 1
+                    )}{' '}
+                    falta
+                  </span>
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Límite anual L=25: Verde Regular (&lt;15) · Amarillo Preventivo (15–19,75) · Rojo Alerta Crítica (≥20).
+              </p>
+            </div>
+          ) : (
+            (() => {
+              const cfgModal = resolverGravedadSancionRN03(valorModal);
+              return (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                        Nivel de Gravedad AEC (RN-03)
+                      </label>
+                      <select
+                        value={cfgModal.gravedad}
+                        onChange={(e) => setValorModal(e.target.value as GravedadSancion)}
+                        className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                      >
+                        {NIVELES_GRAVEDAD_RN03.map((n) => (
+                          <option key={n.gravedad} value={n.gravedad}>
+                            {n.etiquetaCorta}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                        Fecha
+                      </label>
+                      <div className="relative" onClick={() => abrirCalendario(fechaModalRef)}>
+                        <input
+                          ref={fechaModalRef}
+                          type="date"
+                          value={fechaModal}
+                          onChange={(e) => setFechaModal(e.target.value)}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 cursor-pointer"
+                          required
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`p-3 rounded-lg border text-[11px] space-y-1 ${cfgModal.alertCardClass}`}>
+                    <div className="font-bold flex items-center justify-between gap-2">
+                      <span>
+                        Nivel {cfgModal.nivel} · {cfgModal.gravedad}
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        {cfgModal.computaNumericamente
+                          ? `Computa ${cfgModal.pesoNumerico} sanción`
+                          : 'Sin cómputo numérico (0)'}
+                      </span>
+                    </div>
+                    <p>{cfgModal.descripcionReglamentaria}</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                      Artículo AEC (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={articuloAECModal}
+                      onChange={(e) => setArticuloAECModal(e.target.value)}
+                      placeholder="Ej: Art. 16 inc. b — Falta de respeto / convivencia"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+                      Descargo del Alumno (opcional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={descargoAlumnoModal}
+                      onChange={(e) => setDescargoAlumnoModal(e.target.value)}
+                      placeholder="Derecho a ser oído: versión o compromiso escrito del estudiante..."
+                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                    />
+                  </div>
+                </div>
+              );
+            })()
+          )}
 
           {/* Observación */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
-              Observación / Motivo
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+                Observación / Motivo
+              </label>
+              <span className="text-[10px] font-semibold text-slate-400">
+                {observacionModal.length}/1000
+              </span>
+            </div>
             <textarea
               value={observacionModal}
-              onChange={(e) => setObservacionModal(e.target.value)}
+              maxLength={1000}
+              onChange={(e) => setObservacionModal(e.target.value.slice(0, 1000))}
               placeholder="Ej: Inasistencia sin justificación, retiro anticipado o detalle de la sanción..."
               rows={2}
               className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"

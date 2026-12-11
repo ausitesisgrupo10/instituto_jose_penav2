@@ -8,9 +8,14 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export type TipoEvento =
   | 'Examen'
+  | 'Coloquio'
+  | 'Recuperatorio'
+  | 'Acto'
+  | 'Dia_Especial'
+  | 'Pre_Matricula'
+  | 'Matricula'
   | 'Reunion_Padres'
   | 'Feriado'
-  | 'Acto'
   | 'Cierre_Notas'
   | 'Jornada_Docente'
   | 'Inscripcion'
@@ -23,13 +28,19 @@ export interface IEventoAcademicoDocument extends Document {
   descripcion: string;
   tipo: TipoEvento;
   fecha: string; // Formato YYYY-MM-DD para consistencia temporal
-  fechaFin?: string;
+  fechaFin?: string | null;
+  fechaDesde?: string;
+  fechaHasta?: string;
   hora: string;
+  horaDesde?: string;
+  horaHasta?: string;
+  expiraEn?: Date | null;
   lugar: string;
   nivel: NivelAcademico;
   curso_nombre?: string;
   seccion_nombre?: string;
   materia_nombre?: string;
+  turno?: string;
   responsable?: string;
   importancia: 'Alta' | 'Media' | 'Informativa';
   creador_id?: mongoose.Types.ObjectId;
@@ -55,15 +66,20 @@ const EventoAcademicoSchema = new Schema<IEventoAcademicoDocument>(
       required: true,
       enum: [
         'Examen',
+        'Coloquio',
+        'Recuperatorio',
+        'Acto',
+        'Dia_Especial',
+        'Pre_Matricula',
+        'Matricula',
         'Reunion_Padres',
         'Feriado',
-        'Acto',
         'Cierre_Notas',
         'Jornada_Docente',
         'Inscripcion',
         'Otro',
       ],
-      default: 'Otro',
+      default: 'Examen',
       index: true,
     },
     fecha: {
@@ -75,9 +91,32 @@ const EventoAcademicoSchema = new Schema<IEventoAcademicoDocument>(
       type: String,
       default: null,
     },
+    fechaDesde: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    fechaHasta: {
+      type: String,
+      default: null,
+      index: true,
+    },
     hora: {
       type: String,
       default: 'Horario Escolar',
+    },
+    horaDesde: {
+      type: String,
+      default: '',
+    },
+    horaHasta: {
+      type: String,
+      default: '',
+    },
+    expiraEn: {
+      type: Date,
+      default: null,
+      index: true,
     },
     lugar: {
       type: String,
@@ -99,7 +138,13 @@ const EventoAcademicoSchema = new Schema<IEventoAcademicoDocument>(
     },
     materia_nombre: {
       type: String,
-      default: '',
+      default: 'Todos',
+    },
+    turno: {
+      type: String,
+      enum: ['Todos', 'Mañana', 'Tarde', 'Noche'],
+      default: 'Todos',
+      index: true,
     },
     responsable: {
       type: String,

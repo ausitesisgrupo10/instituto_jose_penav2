@@ -28,13 +28,13 @@ router.get('/', autorizarRoles('Admin', 'Director', 'Docente', 'No Docente'), li
  */
 router.post('/', autorizarRoles('Admin'), crearUsuario);
 
-router.put('/:id', autorizarRoles('Admin'), actualizarUsuario);
+router.put('/:id', autorizarRoles('Admin', 'Director'), actualizarUsuario);
 
 /**
  * @ruta DELETE /api/usuarios/:id
- * @descripción Elimina un usuario por ID. Restringido a Admin.
+ * @descripción Elimina un usuario por ID. La baja lógica está restringida exclusivamente a Director.
  */
-router.delete('/:id', autorizarRoles('Admin'), eliminarUsuario);
+router.delete('/:id', autorizarRoles('Admin', 'Director'), eliminarUsuario);
 
 /**
  * @ruta POST /api/usuarios/seed

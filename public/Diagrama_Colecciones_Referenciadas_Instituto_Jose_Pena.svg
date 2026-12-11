@@ -1,0 +1,591 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2460 1560" width="2460" height="1560" style="background:#f8fafc;font-family:Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;">
+  <defs>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/></marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/></marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/></marker>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/></marker>
+  </defs>
+
+  <rect x="0" y="0" width="2460" height="52" fill="#0f172a"/>
+  <text x="32" y="33" fill="#ffffff" font-size="19" font-weight="700">Instituto Jose Pena — Modelo de Datos MongoDB: Colecciones Referenciadas (ObjectId) y Cardinalidades (15 Colecciones)</text>
+  <text x="2428" y="33" text-anchor="end" fill="#94a3b8" font-size="13" font-weight="500">Seccion 4.2 · RN-01 / RN-02 / RN-03 / Baja Logica / Auditoria</text>
+
+  <g id="connectors" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M 55 360 L 24 360 L 24 146 L 55 146" stroke="#2563eb" stroke-opacity="0.82" marker-end="url(#arrow-blue)"/>
+    <circle cx="55" cy="360" r="3.5" fill="#2563eb"/>
+    <path d="M 55 560 L 36 560 L 36 316 L 55 316" stroke="#2563eb" stroke-opacity="0.82" marker-end="url(#arrow-blue)"/>
+    <circle cx="55" cy="560" r="3.5" fill="#2563eb"/>
+    <path d="M 490 146 L 550 146 L 550 256 L 680 256" stroke="#2563eb" stroke-opacity="0.82" marker-end="url(#arrow-blue)"/>
+    <circle cx="490" cy="146" r="3.5" fill="#2563eb"/>
+    <path d="M 490 316 L 572 316 L 572 278 L 680 278" stroke="#2563eb" stroke-opacity="0.82" marker-end="url(#arrow-blue)"/>
+    <circle cx="490" cy="316" r="3.5" fill="#2563eb"/>
+    <path d="M 490 582 L 594 582 L 594 146 L 680 146" stroke="#2563eb" stroke-opacity="0.82" marker-end="url(#arrow-blue)"/>
+    <circle cx="490" cy="582" r="3.5" fill="#2563eb"/>
+    <path d="M 490 783 L 616 783 L 616 154 L 680 146" stroke="#059669" stroke-opacity="0.82" marker-end="url(#arrow-green)"/>
+    <circle cx="490" cy="783" r="3.5" fill="#059669"/>
+    <path d="M 490 805 L 640 805 L 640 162 L 680 146" stroke="#059669" stroke-opacity="0.82" marker-end="url(#arrow-green)"/>
+    <circle cx="490" cy="805" r="3.5" fill="#059669"/>
+    <path d="M 490 1137 L 658 1137 L 658 170 L 680 146" stroke="#d97706" stroke-opacity="0.82" marker-end="url(#arrow-amber)"/>
+    <circle cx="490" cy="1137" r="3.5" fill="#d97706"/>
+    <path d="M 680 674 L 668 674 L 668 178 L 680 146" stroke="#d97706" stroke-opacity="0.82" marker-end="url(#arrow-amber)"/>
+    <circle cx="680" cy="674" r="3.5" fill="#d97706"/>
+    <path d="M 1115 838 L 1150 838 L 1150 154 L 1115 146" stroke="#d97706" stroke-opacity="0.82" marker-end="url(#arrow-amber)"/>
+    <circle cx="1115" cy="838" r="3.5" fill="#d97706"/>
+    <path d="M 1115 1043 L 1168 1043 L 1168 162 L 1115 146" stroke="#d97706" stroke-opacity="0.82" marker-end="url(#arrow-amber)"/>
+    <circle cx="1115" cy="1043" r="3.5" fill="#d97706"/>
+    <path d="M 1115 1131 L 1186 1131 L 1186 170 L 1115 146" stroke="#d97706" stroke-opacity="0.82" marker-end="url(#arrow-amber)"/>
+    <circle cx="1115" cy="1131" r="3.5" fill="#d97706"/>
+    <path d="M 1320 168 L 1215 168 L 1215 146 L 1115 146" stroke="#059669" stroke-opacity="0.82" marker-end="url(#arrow-green)"/>
+    <circle cx="1320" cy="168" r="3.5" fill="#059669"/>
+    <path d="M 1320 454 L 1238 454 L 1238 178 L 1115 146" stroke="#059669" stroke-opacity="0.82" marker-end="url(#arrow-green)"/>
+    <circle cx="1320" cy="454" r="3.5" fill="#059669"/>
+    <path d="M 1320 613 L 1258 613 L 1258 186 L 1115 146" stroke="#059669" stroke-opacity="0.82" marker-end="url(#arrow-green)"/>
+    <circle cx="1320" cy="613" r="3.5" fill="#059669"/>
+    <path d="M 1320 945 L 1278 945 L 1278 194 L 1115 146" stroke="#dc2626" stroke-opacity="0.82" marker-end="url(#arrow-red)"/>
+    <circle cx="1320" cy="945" r="3.5" fill="#dc2626"/>
+    <path d="M 490 516 L 522 516 L 522 498 L 1295 498 L 1295 190 L 1320 190" stroke="#059669" stroke-opacity="0.82" marker-end="url(#arrow-green)"/>
+    <circle cx="490" cy="516" r="3.5" fill="#059669"/>
+    <path d="M 490 516 L 510 516 L 510 738 L 1298 738 L 1298 723 L 1320 723" stroke="#059669" stroke-opacity="0.82" marker-end="url(#arrow-green)"/>
+    <circle cx="490" cy="516" r="3.5" fill="#059669"/>
+    <path d="M 490 316 L 536 316 L 536 1340 L 1302 1340 L 1302 745 L 1320 745" stroke="#2563eb" stroke-opacity="0.82" marker-end="url(#arrow-blue)"/>
+    <circle cx="490" cy="316" r="3.5" fill="#2563eb"/>
+    <path d="M 490 516 L 500 516 L 500 1372 L 1288 1372 L 1288 1011 L 1320 1011" stroke="#dc2626" stroke-opacity="0.82" marker-end="url(#arrow-red)"/>
+    <circle cx="490" cy="516" r="3.5" fill="#dc2626"/>
+    <path d="M 1755 1077 L 1805 1077 L 1805 156 L 1755 146" stroke="#dc2626" stroke-opacity="0.82" marker-end="url(#arrow-red)"/>
+    <circle cx="1755" cy="1077" r="3.5" fill="#dc2626"/>
+    <path d="M 1115 146 L 1195 146 L 1195 70 L 1880 70 L 1880 168 L 1950 168" stroke="#7c3aed" stroke-opacity="0.82" marker-end="url(#arrow-violet)"/>
+    <circle cx="1115" cy="146" r="3.5" fill="#7c3aed"/>
+    <path d="M 1755 146 L 1845 146 L 1845 234 L 1950 234" stroke="#7c3aed" stroke-opacity="0.82" marker-end="url(#arrow-violet)"/>
+    <circle cx="1755" cy="146" r="3.5" fill="#7c3aed"/>
+    <path d="M 1115 146 L 1202 146 L 1202 516 L 1900 516 L 1900 594 L 1950 594" stroke="#7c3aed" stroke-opacity="0.82" marker-end="url(#arrow-violet)"/>
+    <circle cx="1115" cy="146" r="3.5" fill="#7c3aed"/>
+    <path d="M 2385 836 L 2425 836 L 2425 528 L 2385 528" stroke="#7c3aed" stroke-opacity="0.82" stroke-dasharray="6 4" marker-end="url(#arrow-violet)"/>
+    <circle cx="2385" cy="836" r="3.5" fill="#7c3aed"/>
+  </g>
+
+  <g id="entities">
+    <g filter="url(#shadow)">
+      <rect x="55" y="95" width="435" height="136" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 55 103 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#2563eb"/>
+      <text x="69" y="119" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">cursos</text>
+      <rect x="396" y="104" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="437" y="118" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Estructura</text>
+      <text x="67" y="148" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="97" y="148" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="478" y="148" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="57" y="155" width="431" height="22" fill="#16243a"/>
+      <text x="67" y="170" fill="#38bdf8" font-size="10" font-weight="700" font-family="ui-monospace, monospace">UK</text>
+      <text x="97" y="170" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">nombre_curso</text>
+      <text x="478" y="170" text-anchor="end" fill="#94a3b8" font-size="10.5">String</text>
+      <text x="67" y="192" fill="#38bdf8" font-size="10" font-weight="700" font-family="ui-monospace, monospace">UK</text>
+      <text x="97" y="192" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">nivel</text>
+      <text x="478" y="192" text-anchor="end" fill="#94a3b8" font-size="10.5">Primario|Secundario|Inicial</text>
+      <rect x="57" y="199" width="431" height="22" fill="#16243a"/>
+      <text x="97" y="214" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">createdAt / updatedAt</text>
+      <text x="478" y="214" text-anchor="end" fill="#94a3b8" font-size="10.5">Date</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="55" y="265" width="435" height="158" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 55 273 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#2563eb"/>
+      <text x="69" y="289" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">secciones</text>
+      <rect x="396" y="274" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="437" y="288" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Estructura</text>
+      <text x="67" y="318" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="97" y="318" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="478" y="318" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="57" y="325" width="431" height="22" fill="#16243a"/>
+      <text x="67" y="340" fill="#38bdf8" font-size="10" font-weight="700" font-family="ui-monospace, monospace">UK</text>
+      <text x="97" y="340" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">nombre_seccion</text>
+      <text x="478" y="340" text-anchor="end" fill="#94a3b8" font-size="10.5">String</text>
+      <text x="67" y="362" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="97" y="362" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">curso_id</text>
+      <text x="478" y="362" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; cursos</text>
+      <rect x="57" y="369" width="431" height="22" fill="#16243a"/>
+      <text x="67" y="384" fill="#38bdf8" font-size="10" font-weight="700" font-family="ui-monospace, monospace">UK</text>
+      <text x="97" y="384" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">turno</text>
+      <text x="478" y="384" text-anchor="end" fill="#94a3b8" font-size="10.5">Manana|Tarde|Noche</text>
+      <text x="97" y="406" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">createdAt / updatedAt</text>
+      <text x="478" y="406" text-anchor="end" fill="#94a3b8" font-size="10.5">Date</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="55" y="465" width="435" height="202" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 55 473 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#2563eb"/>
+      <text x="69" y="489" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">materias</text>
+      <rect x="396" y="474" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="437" y="488" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Estructura</text>
+      <text x="67" y="518" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="97" y="518" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="478" y="518" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="57" y="525" width="431" height="22" fill="#16243a"/>
+      <text x="97" y="540" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">nombre_materia</text>
+      <text x="478" y="540" text-anchor="end" fill="#94a3b8" font-size="10.5">String</text>
+      <text x="67" y="562" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="97" y="562" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">seccion_id</text>
+      <text x="478" y="562" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; secciones</text>
+      <rect x="57" y="569" width="431" height="22" fill="#16243a"/>
+      <text x="67" y="584" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="97" y="584" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">docente_id</text>
+      <text x="478" y="584" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <text x="97" y="606" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">programa_url</text>
+      <text x="478" y="606" text-anchor="end" fill="#94a3b8" font-size="10.5">String (http/https)</text>
+      <rect x="57" y="613" width="431" height="22" fill="#16243a"/>
+      <text x="97" y="628" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">horarios[]</text>
+      <text x="478" y="628" text-anchor="end" fill="#94a3b8" font-size="10.5">Array&lt;dia,HH:mm,modulo&gt;</text>
+      <text x="97" y="650" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">createdAt / updatedAt</text>
+      <text x="478" y="650" text-anchor="end" fill="#94a3b8" font-size="10.5">Date</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="55" y="710" width="435" height="158" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 55 718 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#059669"/>
+      <text x="69" y="734" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">parentescos</text>
+      <rect x="396" y="719" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="437" y="733" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Familia</text>
+      <text x="67" y="763" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="97" y="763" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="478" y="763" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="57" y="770" width="431" height="22" fill="#16243a"/>
+      <text x="67" y="785" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="97" y="785" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">padre_id</text>
+      <text x="478" y="785" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <text x="67" y="807" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK*</text>
+      <text x="97" y="807" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">alumno_id</text>
+      <text x="478" y="807" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId (UNIQUE) -&gt; usuarios</text>
+      <rect x="57" y="814" width="431" height="22" fill="#16243a"/>
+      <text x="97" y="829" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">tipo_vinculo</text>
+      <text x="478" y="829" text-anchor="end" fill="#94a3b8" font-size="10.5">Padre|Madre|Tutor...</text>
+      <text x="97" y="851" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">createdAt / updatedAt</text>
+      <text x="478" y="851" text-anchor="end" fill="#94a3b8" font-size="10.5">Date</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="55" y="910" width="435" height="268" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 55 918 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#d97706"/>
+      <text x="69" y="934" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">eventos_academicos</text>
+      <rect x="396" y="919" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="437" y="933" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Docencia</text>
+      <text x="67" y="963" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="97" y="963" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="478" y="963" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="57" y="970" width="431" height="22" fill="#16243a"/>
+      <text x="97" y="985" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">titulo / descripcion</text>
+      <text x="478" y="985" text-anchor="end" fill="#94a3b8" font-size="10.5">String</text>
+      <text x="97" y="1007" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">tipo</text>
+      <text x="478" y="1007" text-anchor="end" fill="#94a3b8" font-size="10.5">Examen|Acto|Feriado|...</text>
+      <rect x="57" y="1014" width="431" height="22" fill="#16243a"/>
+      <text x="97" y="1029" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">fecha / fechaFin / Desde..Hasta</text>
+      <text x="478" y="1029" text-anchor="end" fill="#94a3b8" font-size="10.5">String (YYYY-MM-DD)</text>
+      <text x="97" y="1051" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">hora / horaDesde / horaHasta</text>
+      <text x="478" y="1051" text-anchor="end" fill="#94a3b8" font-size="10.5">String (HH:mm)</text>
+      <rect x="57" y="1058" width="431" height="22" fill="#16243a"/>
+      <text x="97" y="1073" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">nivel / turno</text>
+      <text x="478" y="1073" text-anchor="end" fill="#94a3b8" font-size="10.5">Enum institucional</text>
+      <text x="97" y="1095" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">curso / seccion / materia</text>
+      <text x="478" y="1095" text-anchor="end" fill="#94a3b8" font-size="10.5">String</text>
+      <rect x="57" y="1102" width="431" height="22" fill="#16243a"/>
+      <text x="97" y="1117" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">importancia</text>
+      <text x="478" y="1117" text-anchor="end" fill="#94a3b8" font-size="10.5">Alta|Media|Informativa</text>
+      <text x="67" y="1139" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="97" y="1139" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">creador_id</text>
+      <text x="478" y="1139" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <rect x="57" y="1146" width="431" height="22" fill="#16243a"/>
+      <text x="97" y="1161" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">activo</text>
+      <text x="478" y="1161" text-anchor="end" fill="#94a3b8" font-size="10.5">Boolean (Baja logica)</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="680" y="95" width="435" height="356" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 680 103 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#1d4ed8"/>
+      <text x="694" y="119" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">usuarios</text>
+      <rect x="1021" y="104" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="1062" y="118" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Nucleo</text>
+      <text x="692" y="148" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="722" y="148" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="1103" y="148" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="682" y="155" width="431" height="22" fill="#16243a"/>
+      <text x="692" y="170" fill="#38bdf8" font-size="10" font-weight="700" font-family="ui-monospace, monospace">UK</text>
+      <text x="722" y="170" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">dni</text>
+      <text x="1103" y="170" text-anchor="end" fill="#94a3b8" font-size="10.5">String (7..10 digitos)</text>
+      <text x="722" y="192" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">nombre / apellido</text>
+      <text x="1103" y="192" text-anchor="end" fill="#94a3b8" font-size="10.5">String</text>
+      <rect x="682" y="199" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="214" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">rol</text>
+      <text x="1103" y="214" text-anchor="end" fill="#94a3b8" font-size="10.5">Admin|Director|Docente|NoDoc|Alu|Pad</text>
+      <text x="722" y="236" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">permisos[]</text>
+      <text x="1103" y="236" text-anchor="end" fill="#94a3b8" font-size="10.5">Array&lt;String&gt;</text>
+      <rect x="682" y="243" width="431" height="22" fill="#16243a"/>
+      <text x="692" y="258" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="722" y="258" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">curso_id</text>
+      <text x="1103" y="258" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; cursos</text>
+      <text x="692" y="280" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="722" y="280" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">seccion_id</text>
+      <text x="1103" y="280" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; secciones</text>
+      <rect x="682" y="287" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="302" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">turno</text>
+      <text x="1103" y="302" text-anchor="end" fill="#94a3b8" font-size="10.5">Manana|Tarde|Noche</text>
+      <text x="722" y="324" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">passwordHash</text>
+      <text x="1103" y="324" text-anchor="end" fill="#94a3b8" font-size="10.5">String (bcrypt, select:false)</text>
+      <rect x="682" y="331" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="346" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">estado / activo</text>
+      <text x="1103" y="346" text-anchor="end" fill="#94a3b8" font-size="10.5">Activo|Inactivo / Boolean</text>
+      <text x="722" y="368" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">fecha_baja</text>
+      <text x="1103" y="368" text-anchor="end" fill="#94a3b8" font-size="10.5">Date | null (Baja logica)</text>
+      <rect x="682" y="375" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="390" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">estado_convivencia</text>
+      <text x="1103" y="390" text-anchor="end" fill="#94a3b8" font-size="10.5">Regular|Condicional (RN-03)</text>
+      <text x="722" y="412" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">perfil_metadata</text>
+      <text x="1103" y="412" text-anchor="end" fill="#94a3b8" font-size="10.5">Mixed (Object)</text>
+      <rect x="682" y="419" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="434" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">createdAt / updatedAt</text>
+      <text x="1103" y="434" text-anchor="end" fill="#94a3b8" font-size="10.5">Date</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="680" y="535" width="435" height="180" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 680 543 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#d97706"/>
+      <text x="694" y="559" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">periodos_trimestre</text>
+      <rect x="1021" y="544" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="1062" y="558" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Docencia</text>
+      <text x="692" y="588" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="722" y="588" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="1103" y="588" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="682" y="595" width="431" height="22" fill="#16243a"/>
+      <text x="692" y="610" fill="#38bdf8" font-size="10" font-weight="700" font-family="ui-monospace, monospace">UK</text>
+      <text x="722" y="610" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">trimestre</text>
+      <text x="1103" y="610" text-anchor="end" fill="#94a3b8" font-size="10.5">Number (1 | 2 | 3)</text>
+      <text x="722" y="632" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">anioLectivo</text>
+      <text x="1103" y="632" text-anchor="end" fill="#94a3b8" font-size="10.5">Number (2026)</text>
+      <rect x="682" y="639" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="654" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">estado</text>
+      <text x="1103" y="654" text-anchor="end" fill="#94a3b8" font-size="10.5">abierto | cerrado</text>
+      <text x="692" y="676" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="722" y="676" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">actualizadoPor</text>
+      <text x="1103" y="676" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <rect x="682" y="683" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="698" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">actualizadoPorNombre / fechaCambio</text>
+      <text x="1103" y="698" text-anchor="end" fill="#94a3b8" font-size="10.5">String / Date</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="680" y="765" width="435" height="158" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 680 773 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#d97706"/>
+      <text x="694" y="789" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">registros_docentes</text>
+      <rect x="1021" y="774" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="1062" y="788" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Docencia</text>
+      <text x="692" y="818" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="722" y="818" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="1103" y="818" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="682" y="825" width="431" height="22" fill="#16243a"/>
+      <text x="692" y="840" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="722" y="840" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">docente_id</text>
+      <text x="1103" y="840" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <text x="722" y="862" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">tipo</text>
+      <text x="1103" y="862" text-anchor="end" fill="#94a3b8" font-size="10.5">inasistencia | acta</text>
+      <rect x="682" y="869" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="884" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">fecha</text>
+      <text x="1103" y="884" text-anchor="end" fill="#94a3b8" font-size="10.5">Date</text>
+      <text x="722" y="906" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">motivo_observacion</text>
+      <text x="1103" y="906" text-anchor="end" fill="#94a3b8" font-size="10.5">String</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="680" y="970" width="435" height="224" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 680 978 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#d97706"/>
+      <text x="694" y="994" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">asistencias_docentes</text>
+      <rect x="1021" y="979" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="1062" y="993" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Docencia</text>
+      <text x="692" y="1023" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="722" y="1023" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="1103" y="1023" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="682" y="1030" width="431" height="22" fill="#16243a"/>
+      <text x="692" y="1045" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="722" y="1045" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">docente_id</text>
+      <text x="1103" y="1045" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <text x="722" y="1067" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">fecha</text>
+      <text x="1103" y="1067" text-anchor="end" fill="#94a3b8" font-size="10.5">Date</text>
+      <rect x="682" y="1074" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="1089" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">estado</text>
+      <text x="1103" y="1089" text-anchor="end" fill="#94a3b8" font-size="10.5">Presente|Ausente|Licencia|Pend...</text>
+      <text x="722" y="1111" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">motivo / observacion / rechazo</text>
+      <text x="1103" y="1111" text-anchor="end" fill="#94a3b8" font-size="10.5">String</text>
+      <rect x="682" y="1118" width="431" height="22" fill="#16243a"/>
+      <text x="692" y="1133" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="722" y="1133" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">revisado_por</text>
+      <text x="1103" y="1133" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <text x="722" y="1155" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">fecha_revision / notificacion_leida</text>
+      <text x="1103" y="1155" text-anchor="end" fill="#94a3b8" font-size="10.5">Date / Boolean</text>
+      <rect x="682" y="1162" width="431" height="22" fill="#16243a"/>
+      <text x="722" y="1177" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">adjunto_*</text>
+      <text x="1103" y="1177" text-anchor="end" fill="#94a3b8" font-size="10.5">nombre / tipo / data (&lt;=5MB)</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="1320" y="95" width="435" height="378" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 1320 103 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#059669"/>
+      <text x="1334" y="119" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">registros_academicos</text>
+      <rect x="1661" y="104" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="1702" y="118" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Academico</text>
+      <text x="1332" y="148" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="1362" y="148" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="1743" y="148" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="1322" y="155" width="431" height="22" fill="#16243a"/>
+      <text x="1332" y="170" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="170" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">alumno_id</text>
+      <text x="1743" y="170" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <text x="1332" y="192" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="192" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">materia_id</text>
+      <text x="1743" y="192" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; materias</text>
+      <rect x="1322" y="199" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="214" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">tipo / valor / trimestre</text>
+      <text x="1743" y="214" text-anchor="end" fill="#94a3b8" font-size="10.5">nota|inasistencia|sancion</text>
+      <text x="1362" y="236" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">tipoEvaluacion / fecha / observacion</text>
+      <text x="1743" y="236" text-anchor="end" fill="#94a3b8" font-size="10.5">String / Date</text>
+      <rect x="1322" y="243" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="258" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">estado / activo / fecha_baja</text>
+      <text x="1743" y="258" text-anchor="end" fill="#94a3b8" font-size="10.5">Baja logica sincronizada</text>
+      <text x="1362" y="280" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">estadoTrimestre</text>
+      <text x="1743" y="280" text-anchor="end" fill="#94a3b8" font-size="10.5">abierto | cerrado</text>
+      <rect x="1322" y="287" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="302" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">semaforo / condicion</text>
+      <text x="1743" y="302" text-anchor="end" fill="#94a3b8" font-size="10.5">gris|verde|amarillo|rojo (RN-01)</text>
+      <text x="1362" y="324" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">historialCambios[]</text>
+      <text x="1743" y="324" text-anchor="end" fill="#94a3b8" font-size="10.5">usuarioAutorizo -&gt; usuarios</text>
+      <rect x="1322" y="331" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="346" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">gravedad / pesoSancion / articuloAEC</text>
+      <text x="1743" y="346" text-anchor="end" fill="#94a3b8" font-size="10.5">Regimen RN-03</text>
+      <text x="1362" y="368" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">estadoConvivenciaAplicado</text>
+      <text x="1743" y="368" text-anchor="end" fill="#94a3b8" font-size="10.5">Regular | Condicional</text>
+      <rect x="1322" y="375" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="390" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">requiereGabinete / FirmaTutor</text>
+      <text x="1743" y="390" text-anchor="end" fill="#94a3b8" font-size="10.5">Boolean / Estado</text>
+      <text x="1362" y="412" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">tipologiaAsistencia / peso_falta</text>
+      <text x="1743" y="412" text-anchor="end" fill="#94a3b8" font-size="10.5">0|0.25|0.5|1 (RN-02)</text>
+      <rect x="1322" y="419" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="434" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">horarioRegistro / adjunto_*</text>
+      <text x="1743" y="434" text-anchor="end" fill="#94a3b8" font-size="10.5">HH:mm / &lt;=5MB</text>
+      <text x="1332" y="456" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="456" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">creadoPor / actualizadoPor / validadoPor</text>
+      <text x="1743" y="456" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="1320" y="540" width="435" height="246" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 1320 548 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#059669"/>
+      <text x="1334" y="564" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">asistencias</text>
+      <rect x="1661" y="549" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="1702" y="563" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Academico</text>
+      <text x="1332" y="593" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="1362" y="593" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="1743" y="593" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="1322" y="600" width="431" height="22" fill="#16243a"/>
+      <text x="1332" y="615" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="615" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">persona_id</text>
+      <text x="1743" y="615" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <text x="1362" y="637" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">tipo_persona</text>
+      <text x="1743" y="637" text-anchor="end" fill="#94a3b8" font-size="10.5">Alumno|Docente|No Docente</text>
+      <rect x="1322" y="644" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="659" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">fecha / estado</text>
+      <text x="1743" y="659" text-anchor="end" fill="#94a3b8" font-size="10.5">Date / Presente|Ausente|Tardanza</text>
+      <text x="1362" y="681" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">tipologia / peso_falta</text>
+      <text x="1743" y="681" text-anchor="end" fill="#94a3b8" font-size="10.5">RN-02 (0, 0.25, 0.5, 1)</text>
+      <rect x="1322" y="688" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="703" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">horario_llegada / comentario</text>
+      <text x="1743" y="703" text-anchor="end" fill="#94a3b8" font-size="10.5">HH:mm / String</text>
+      <text x="1332" y="725" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="725" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">materia_id</text>
+      <text x="1743" y="725" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; materias (opc.)</text>
+      <rect x="1322" y="732" width="431" height="22" fill="#16243a"/>
+      <text x="1332" y="747" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="747" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">seccion_id</text>
+      <text x="1743" y="747" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; secciones (opc.)</text>
+      <text x="1362" y="769" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">adjunto_*</text>
+      <text x="1743" y="769" text-anchor="end" fill="#94a3b8" font-size="10.5">PDF/Imagen &lt;= 5MB</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="1320" y="850" width="435" height="290" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 1320 858 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#dc2626"/>
+      <text x="1334" y="874" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">notificaciones_academicas</text>
+      <rect x="1661" y="859" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="1702" y="873" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Alertas</text>
+      <text x="1332" y="903" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="1362" y="903" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="1743" y="903" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="1322" y="910" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="925" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">tipo</text>
+      <text x="1743" y="925" text-anchor="end" fill="#94a3b8" font-size="10.5">promedio_bajo|inasistencia|sancion</text>
+      <text x="1332" y="947" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="947" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">destinatario_id</text>
+      <text x="1743" y="947" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <rect x="1322" y="954" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="969" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">destinatario_rol</text>
+      <text x="1743" y="969" text-anchor="end" fill="#94a3b8" font-size="10.5">Alumno | Padre</text>
+      <text x="1332" y="991" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="991" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">alumno_id</text>
+      <text x="1743" y="991" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <rect x="1322" y="998" width="431" height="22" fill="#16243a"/>
+      <text x="1332" y="1013" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="1013" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">materia_id</text>
+      <text x="1743" y="1013" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; materias (opc.)</text>
+      <text x="1362" y="1035" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">promedio / porcentaje</text>
+      <text x="1743" y="1035" text-anchor="end" fill="#94a3b8" font-size="10.5">Number (Alerta &lt; 4,00)</text>
+      <rect x="1322" y="1042" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="1057" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">inasistencias_acumulado / estado</text>
+      <text x="1743" y="1057" text-anchor="end" fill="#94a3b8" font-size="10.5">RN-02 (Alerta &gt;= 15)</text>
+      <text x="1332" y="1079" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1362" y="1079" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">sancion_id</text>
+      <text x="1743" y="1079" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; registros_academicos</text>
+      <rect x="1322" y="1086" width="431" height="22" fill="#16243a"/>
+      <text x="1362" y="1101" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">sancion_* / mensaje</text>
+      <text x="1743" y="1101" text-anchor="end" fill="#94a3b8" font-size="10.5">Snapshot RN-03</text>
+      <text x="1362" y="1123" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">leida / fecha_lectura</text>
+      <text x="1743" y="1123" text-anchor="end" fill="#94a3b8" font-size="10.5">Boolean / Date</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="1950" y="95" width="435" height="268" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 1950 103 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#7c3aed"/>
+      <text x="1964" y="119" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">solicitudes_baja_logica</text>
+      <rect x="2291" y="104" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="2332" y="118" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Gobernanza</text>
+      <text x="1962" y="148" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="1992" y="148" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="2373" y="148" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="1952" y="155" width="431" height="22" fill="#16243a"/>
+      <text x="1962" y="170" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1992" y="170" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">solicitante_id</text>
+      <text x="2373" y="170" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios (NoDoc)</text>
+      <text x="1992" y="192" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">solicitante_*</text>
+      <text x="2373" y="192" text-anchor="end" fill="#94a3b8" font-size="10.5">apellido/nombre/dni/rol</text>
+      <rect x="1952" y="199" width="431" height="22" fill="#16243a"/>
+      <text x="1992" y="214" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">objetivo_tipo</text>
+      <text x="2373" y="214" text-anchor="end" fill="#94a3b8" font-size="10.5">Alumno|Padre|Doc|NoDoc|RegAcad</text>
+      <text x="1962" y="236" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK*</text>
+      <text x="1992" y="236" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">objetivo_id</text>
+      <text x="2373" y="236" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId (polimorfica)</text>
+      <rect x="1952" y="243" width="431" height="22" fill="#16243a"/>
+      <text x="1992" y="258" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">objetivo_* / motivo</text>
+      <text x="2373" y="258" text-anchor="end" fill="#94a3b8" font-size="10.5">Snapshot + motivo oblig.</text>
+      <text x="1992" y="280" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">estado</text>
+      <text x="2373" y="280" text-anchor="end" fill="#94a3b8" font-size="10.5">Pendiente|Aprobada|Rechazada</text>
+      <rect x="1952" y="287" width="431" height="22" fill="#16243a"/>
+      <text x="1962" y="302" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1992" y="302" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">revisado_por</text>
+      <text x="2373" y="302" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios (Director)</text>
+      <text x="1992" y="324" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">motivo_rechazo / fecha_revision</text>
+      <text x="2373" y="324" text-anchor="end" fill="#94a3b8" font-size="10.5">String / Date</text>
+      <rect x="1952" y="331" width="431" height="22" fill="#16243a"/>
+      <text x="1992" y="346" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">ticket_solicitud / ticket_resolucion</text>
+      <text x="2373" y="346" text-anchor="end" fill="#94a3b8" font-size="10.5">TKT-AAAA-NNNNNN</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="1950" y="455" width="435" height="246" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 1950 463 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#7c3aed"/>
+      <text x="1964" y="479" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">audit_logs</text>
+      <rect x="2291" y="464" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="2332" y="478" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Auditoria</text>
+      <text x="1962" y="508" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="1992" y="508" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="2373" y="508" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId</text>
+      <rect x="1952" y="515" width="431" height="22" fill="#16243a"/>
+      <text x="1962" y="530" fill="#38bdf8" font-size="10" font-weight="700" font-family="ui-monospace, monospace">UK</text>
+      <text x="1992" y="530" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">ticket</text>
+      <text x="2373" y="530" text-anchor="end" fill="#94a3b8" font-size="10.5">String (TKT-AAAA-NNNNNN)</text>
+      <text x="1992" y="552" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">categoria</text>
+      <text x="2373" y="552" text-anchor="end" fill="#94a3b8" font-size="10.5">calif.|asist.|sancion|usuario</text>
+      <rect x="1952" y="559" width="431" height="22" fill="#16243a"/>
+      <text x="1992" y="574" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">accion / entidad / entidad_id</text>
+      <text x="2373" y="574" text-anchor="end" fill="#94a3b8" font-size="10.5">String (ref. logica)</text>
+      <text x="1962" y="596" fill="#34d399" font-size="10" font-weight="700" font-family="ui-monospace, monospace">FK</text>
+      <text x="1992" y="596" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">actor_id</text>
+      <text x="2373" y="596" text-anchor="end" fill="#94a3b8" font-size="10.5">ObjectId -&gt; usuarios</text>
+      <rect x="1952" y="603" width="431" height="22" fill="#16243a"/>
+      <text x="1992" y="618" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">actor_apellido / nombre / dni / rol</text>
+      <text x="2373" y="618" text-anchor="end" fill="#94a3b8" font-size="10.5">Snapshot operador</text>
+      <text x="1992" y="640" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">objetivo_apellido / nombre / dni / rol</text>
+      <text x="2373" y="640" text-anchor="end" fill="#94a3b8" font-size="10.5">Snapshot afectado</text>
+      <rect x="1952" y="647" width="431" height="22" fill="#16243a"/>
+      <text x="1992" y="662" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">detalle / metadata</text>
+      <text x="2373" y="662" text-anchor="end" fill="#94a3b8" font-size="10.5">String / Mixed sanitizado</text>
+      <text x="1992" y="684" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">createdAt</text>
+      <text x="2373" y="684" text-anchor="end" fill="#94a3b8" font-size="10.5">Date (Inmutable, sin updatedAt)</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="1950" y="785" width="435" height="92" rx="8" fill="#0f1b2d" stroke="#1e293b" stroke-width="1.5"/>
+      <path d="M 1950 793 a 8 8 0 0 1 8 -8 h 419 a 8 8 0 0 1 8 8 v 30 h -435 z" fill="#7c3aed"/>
+      <text x="1964" y="809" fill="#ffffff" font-size="14" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">audit_counters</text>
+      <rect x="2291" y="794" width="82" height="20" rx="4" fill="#0f172a" fill-opacity="0.45"/>
+      <text x="2332" y="808" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600">Auditoria</text>
+      <text x="1962" y="838" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+      <text x="1992" y="838" fill="#f1f5f9" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">_id</text>
+      <text x="2373" y="838" text-anchor="end" fill="#94a3b8" font-size="10.5">String (audit_ticket_AAAA)</text>
+      <rect x="1952" y="845" width="431" height="22" fill="#16243a"/>
+      <text x="1992" y="860" fill="#f1f5f9" font-size="11.5" font-weight="400" font-family="ui-monospace, monospace">seq</text>
+      <text x="2373" y="860" text-anchor="end" fill="#94a3b8" font-size="10.5">Number ($inc atomico)</text>
+    </g>
+  </g>
+
+  <g id="labels">
+    <rect x="44.6" y="240" width="100.8" height="17" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="95" y="252" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700">1:N (curso_id)</text>
+    <rect x="41.4" y="434" width="113.2" height="17" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="98" y="446" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700">1:N (seccion_id)</text>
+    <rect x="499.6" y="130" width="100.8" height="17" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="550" y="142" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700">1:N (curso_id)</text>
+    <rect x="515.4" y="265" width="113.2" height="17" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="572" y="277" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700">1:N (seccion_id)</text>
+    <rect x="537.4" y="565" width="113.2" height="17" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="594" y="577" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700">1:N (docente_id)</text>
+    <rect x="551.6" y="755" width="100.8" height="17" rx="4" fill="#ffffff" stroke="#059669" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="602" y="767" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">1:N (padre_id)</text>
+    <rect x="539.2" y="805" width="125.60000000000001" height="17" rx="4" fill="#ffffff" stroke="#059669" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="602" y="817" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">1:1 UK (alumno_id)</text>
+    <rect x="530.1" y="1100" width="131.8" height="17" rx="4" fill="#ffffff" stroke="#d97706" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="596" y="1112" text-anchor="middle" fill="#d97706" font-size="10" font-weight="700">0..1:N (creador_id)</text>
+    <rect x="513.7" y="655" width="156.6" height="17" rx="4" fill="#ffffff" stroke="#d97706" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="592" y="667" text-anchor="middle" fill="#d97706" font-size="10" font-weight="700">0..1:N (actualizadoPor)</text>
+    <rect x="1125.4" y="815" width="113.2" height="17" rx="4" fill="#ffffff" stroke="#d97706" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1182" y="827" text-anchor="middle" fill="#d97706" font-size="10" font-weight="700">1:N (docente_id)</text>
+    <rect x="1135.4" y="1010" width="113.2" height="17" rx="4" fill="#ffffff" stroke="#d97706" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1192" y="1022" text-anchor="middle" fill="#d97706" font-size="10" font-weight="700">1:N (docente_id)</text>
+    <rect x="1129.9" y="1115" width="144.20000000000002" height="17" rx="4" fill="#ffffff" stroke="#d97706" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1202" y="1127" text-anchor="middle" fill="#d97706" font-size="10" font-weight="700">0..1:N (revisado_por)</text>
+    <rect x="1161.5" y="155" width="107" height="17" rx="4" fill="#ffffff" stroke="#059669" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1215" y="167" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">1:N (alumno_id)</text>
+    <rect x="1172.1" y="425" width="131.8" height="17" rx="4" fill="#ffffff" stroke="#059669" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1238" y="437" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">0..1:N (operadores)</text>
+    <rect x="1191.4" y="585" width="113.2" height="17" rx="4" fill="#ffffff" stroke="#059669" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1248" y="597" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">1:N (persona_id)</text>
+    <rect x="1137.3" y="915" width="181.4" height="17" rx="4" fill="#ffffff" stroke="#dc2626" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1228" y="927" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="700">1:N (destinatario / alumno)</text>
+    <rect x="853.4" y="482" width="113.2" height="17" rx="4" fill="#ffffff" stroke="#059669" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="910" y="494" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">1:N (materia_id)</text>
+    <rect x="844.1" y="722" width="131.8" height="17" rx="4" fill="#ffffff" stroke="#059669" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="910" y="734" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">0..1:N (materia_id)</text>
+    <rect x="694.1" y="1324" width="131.8" height="17" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="760" y="1336" text-anchor="middle" fill="#2563eb" font-size="10" font-weight="700">0..1:N (seccion_id)</text>
+    <rect x="994.1" y="1356" width="131.8" height="17" rx="4" fill="#ffffff" stroke="#dc2626" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1060" y="1368" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="700">0..1:N (materia_id)</text>
+    <rect x="1739.1" y="805" width="131.8" height="17" rx="4" fill="#ffffff" stroke="#dc2626" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1805" y="817" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="700">0..1:N (sancion_id)</text>
+    <rect x="1405.9" y="54" width="268.20000000000005" height="17" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1540" y="66" text-anchor="middle" fill="#7c3aed" font-size="10" font-weight="700">1:N / 0..1:N (solicitante / revisado_por)</text>
+    <rect x="1748.1" y="212" width="193.8" height="17" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1845" y="224" text-anchor="middle" fill="#7c3aed" font-size="10" font-weight="700">1:N polimorfica (objetivo_id)</text>
+    <rect x="1775.3" y="500" width="119.4" height="17" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="1835" y="512" text-anchor="middle" fill="#7c3aed" font-size="10" font-weight="700">0..1:N (actor_id)</text>
+    <rect x="2310.3" y="672" width="119.4" height="17" rx="4" fill="#ffffff" stroke="#7c3aed" stroke-width="1" stroke-opacity="0.75"/>
+    <text x="2370" y="684" text-anchor="middle" fill="#7c3aed" font-size="10" font-weight="700">1:N secuencia TKT</text>
+  </g>
+  <rect x="55" y="1430" width="2350" height="98" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="80" y="1456" fill="#0f172a" font-size="14" font-weight="700">Leyenda del Modelo y Cardinalidades (15 Colecciones MongoDB)</text>
+  <text x="80" y="1480" fill="#fbbf24" font-size="12" font-weight="700" font-family="ui-monospace, monospace">PK</text>
+  <text x="106" y="1480" fill="#334155" font-size="12">= Identificador unico (_id ObjectId / String)</text>
+  <text x="380" y="1480" fill="#34d399" font-size="12" font-weight="700" font-family="ui-monospace, monospace">FK / FK*</text>
+  <text x="442" y="1480" fill="#334155" font-size="12">= Referencia ObjectId (FK* = unique o polimorfica)</text>
+  <text x="770" y="1480" fill="#0284c7" font-size="12" font-weight="700" font-family="ui-monospace, monospace">UK</text>
+  <text x="798" y="1480" fill="#334155" font-size="12">= Indice Unico Simple o Compuesto</text>
+  <text x="1055" y="1480" fill="#0f172a" font-size="12" font-weight="700">1:1 / 1:N / 0..1:N</text>
+  <text x="1175" y="1480" fill="#334155" font-size="12">= Cardinalidad (ej. parentescos.alumno_id es 1:1 unico; usuarios -> registros_academicos es 1:N)</text>
+
+  <circle cx="88" cy="1505" r="5" fill="#2563eb"/><text x="100" y="1509" fill="#334155" font-size="12">Estructura (cursos, secciones, materias, usuarios)</text>
+  <circle cx="435" cy="1505" r="5" fill="#059669"/><text x="447" y="1509" fill="#334155" font-size="12">Familia, Rendimiento y Asistencias (parentescos, registros_academicos, asistencias)</text>
+  <circle cx="965" cy="1505" r="5" fill="#d97706"/><text x="977" y="1509" fill="#334155" font-size="12">Docencia, Periodos y Eventos</text>
+  <circle cx="1215" cy="1505" r="5" fill="#dc2626"/><text x="1227" y="1509" fill="#334155" font-size="12">Alertas Automaticas (notificaciones_academicas)</text>
+  <circle cx="1555" cy="1505" r="5" fill="#7c3aed"/><text x="1567" y="1509" fill="#334155" font-size="12">Bajas Logicas y Auditoria (solicitudes_baja_logica, audit_logs, audit_counters)</text>
+</svg>

@@ -29,6 +29,22 @@ import {
 } from 'lucide-react';
 import { exportarRegistrosDocenteAPdf } from '../utils/pdfRegistrosDocente.js';
 import { exportarEstudiantesMultifiltroAPdf } from '../utils/pdfConsolidadoInstitucional.js';
+import { validarRangoFechas } from '../utils/dateRangeFilter.js';
+import { evaluarEstadoPromedio } from '../utils/estadoPromedio.js';
+import {
+  evaluarEstadoInasistenciasRN02,
+  evaluarEstadoSancionesRN02,
+  EvaluacionInasistenciasRN02,
+  EvaluacionSancionesRN02,
+  formatearNumeroDecimalAr,
+  formatearPesoFaltaAr,
+  resolverPesoYTipologiaAsistencia,
+} from '../utils/inasistenciasRn02.js';
+import {
+  EstadoConvivenciaAlumno,
+  resolverGravedadSancionRN03,
+  ResumenConvivenciaRN03,
+} from '../utils/sancionesRn03.js';
 
 interface CursoOption {
   _id: string;
@@ -77,6 +93,7 @@ interface RegistroResumen {
   cantidad_notas?: number;
   promedio_general?: number | string | null;
   sanciones?: number;
+  estado_convivencia?: EstadoConvivenciaAlumno;
 }
 
 interface DetalleRegistroAlumno {
@@ -87,6 +104,7 @@ interface DetalleRegistroAlumno {
   curso: string;
   division: string;
   turno: string;
+  estado_convivencia?: EstadoConvivenciaAlumno;
   datos_personales: {
     padres_tutores: Array<{
       apellido: string;
@@ -108,18 +126,32 @@ interface DetalleRegistroAlumno {
     trimestre3: string[];
   }>;
   cantidad_sanciones: number;
+  sanciones_rn02?: EvaluacionSancionesRN02;
+  convivencia_rn03?: ResumenConvivenciaRN03;
   sanciones: Array<{
     id: string;
     fecha: string;
     valor: string;
+    gravedad?: string;
+    nivel_gravedad?: 1 | 2 | 3;
+    pesoSancion?: number;
+    articuloAEC?: string;
+    descargoAlumno?: string;
+    estadoNotificacion?: string;
+    requiereGabinetePsicopedagogico?: boolean;
+    intervencionGabineteEstado?: string;
+    requiereFirmaTutor?: boolean;
     observacion: string;
     materia: string;
   }>;
   cantidad_inasistencias?: number;
+  inasistencias_rn02?: EvaluacionInasistenciasRN02;
   inasistencias?: Array<{
     id: string;
     fecha: string;
     valor: string;
+    tipologia?: string;
+    peso_falta?: number;
     observacion: string;
     materia: string;
   }>;
@@ -278,12 +310,9 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
       fechaDesde: string;
       fechaHasta: string;
     }) => {
-      if (
-        criterios.fechaDesde &&
-        criterios.fechaHasta &&
-        criterios.fechaDesde > criterios.fechaHasta
-      ) {
-        setErrorBusqueda('La "Fecha Desde" no puede ser posterior a la "Fecha Hasta".');
+      const errFecha = validarRangoFechas(criterios.fechaDesde, criterios.fechaHasta);
+      if (errFecha) {
+        setErrorBusqueda(errFecha);
         return;
       }
 
@@ -518,6 +547,12 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
 
   // Descargar FILTRADO en formato PDF (solo lo seleccionado en el filtro; si no hay filtros, descarga todo por defecto)
   const handleDescargarFiltrado = async () => {
+    const errFecha = validarRangoFechas(fechaDesde, fechaHasta);
+    if (errFecha) {
+      setErrorBusqueda(errFecha);
+      return;
+    }
+
     setDescargandoXls('filtrado');
     setErrorBusqueda(null);
     try {
@@ -529,6 +564,8 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
       if (apellido.trim()) params.append('apellido', apellido.trim());
       if (nombre.trim()) params.append('nombre', nombre.trim());
       if (dni.trim()) params.append('dni', dni.trim());
+      if (fechaDesde.trim()) params.append('fechaDesde', fechaDesde.trim());
+      if (fechaHasta.trim()) params.append('fechaHasta', fechaHasta.trim());
 
       const queryStr = params.toString();
       const url = `/api/docentes/buscar-registros${queryStr ? `?${queryStr}` : ''}`;
@@ -605,8 +642,9 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
       );
       return;
     }
-    if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
-      setErrorBusqueda('La "Fecha Desde" no puede ser posterior a la "Fecha Hasta".');
+    const errFecha = validarRangoFechas(fechaDesde, fechaHasta);
+    if (errFecha) {
+      setErrorBusqueda(errFecha);
       return;
     }
 
@@ -841,7 +879,12 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
                 id="mf-fecha-desde"
                 type="date"
                 value={fechaDesde}
-                onChange={(e) => setFechaDesde(e.target.value)}
+                max={fechaHasta || undefined}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFechaDesde(val);
+                  setErrorBusqueda(validarRangoFechas(val, fechaHasta));
+                }}
                 className="w-full text-xs pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
               />
             </div>
@@ -859,7 +902,12 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
                 id="mf-fecha-hasta"
                 type="date"
                 value={fechaHasta}
-                onChange={(e) => setFechaHasta(e.target.value)}
+                min={fechaDesde || undefined}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFechaHasta(val);
+                  setErrorBusqueda(validarRangoFechas(fechaDesde, val));
+                }}
                 className="w-full text-xs pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
               />
             </div>
@@ -1131,14 +1179,9 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
               </tr>
             ) : (
               resultadosOrdenados.map((reg) => {
-                const tienePromedio =
-                  reg.promedio_general !== null &&
-                  reg.promedio_general !== undefined &&
-                  reg.promedio_general !== '' &&
-                  !isNaN(Number(reg.promedio_general));
-                const promedioStr = tienePromedio
-                  ? Number(reg.promedio_general).toFixed(2).replace('.', ',')
-                  : 'Sin notas';
+                const estadoProm = evaluarEstadoPromedio(reg.promedio_general, {
+                  tratarCeroComoSinEvaluar: (reg.cantidad_notas ?? 0) === 0,
+                });
 
                 return (
                   <tr
@@ -1181,17 +1224,23 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
                       {reg.cantidad_notas ?? 0}
                     </td>
                     <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-md font-extrabold text-xs border ${
-                          tienePromedio
-                            ? Number(reg.promedio_general) >= 7
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-slate-50 text-slate-400 border-slate-200'
-                        }`}
-                      >
-                        {promedioStr}
-                      </span>
+                      <div className="inline-flex flex-col items-center gap-0.5">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-extrabold text-xs border ${estadoProm.badgeClass}`}
+                        >
+                          {estadoProm.valor !== null ? (
+                            <>
+                              <span>{estadoProm.notaTextoComa}</span>
+                              <span className="opacity-75">({estadoProm.porcentajeTexto})</span>
+                            </>
+                          ) : (
+                            <span>Sin evaluar</span>
+                          )}
+                        </span>
+                        <span className={`text-[10px] font-bold ${estadoProm.textClass}`}>
+                          {estadoProm.estadoLabel}
+                        </span>
+                      </div>
                     </td>
                     <td className="py-3.5 px-3 text-right text-slate-400 group-hover:text-blue-600 transition-colors">
                       <ChevronRight className="w-4 h-4 inline-block" />
@@ -1352,7 +1401,7 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
                                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-blue-200 text-slate-800 font-semibold"
                               >
                                 <span>
-                                  {pt.apellido}, {pt.nombre}
+                                  {pt.nombre === 'Tutor/Padre' ? `${pt.nombre} ${pt.apellido}` : `${pt.apellido}, ${pt.nombre}`}
                                 </span>
                                 <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
                                   {pt.vinculo}
@@ -1522,121 +1571,200 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
                     </div>
                   </div>
 
-                  {/* 4. Sanciones y Observaciones de Sanciones */}
+                  {/* 4. Sanciones y Observaciones de Sanciones (RN-03) */}
                   <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-rose-600" />
+                        <AlertTriangle className="w-4 h-4 text-[#a4161a]" />
                         <h5 className="font-bold text-xs uppercase tracking-wider text-[#1b2a4a]">
-                          Sanciones y Observaciones
+                          Sanciones y Convivencia (RN-03)
                         </h5>
                       </div>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${
-                          detalleAlumno.cantidad_sanciones > 0
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        }`}
-                      >
-                        Cantidad de sanciones: {detalleAlumno.cantidad_sanciones}
-                      </span>
+                      {(() => {
+                        const evalSanc =
+                          detalleAlumno.sanciones_rn02 ||
+                          evaluarEstadoSancionesRN02(detalleAlumno.cantidad_sanciones);
+                        const esCondicional =
+                          detalleAlumno.estado_convivencia === 'Condicional' ||
+                          Boolean(detalleAlumno.convivencia_rn03?.esCondicional);
+                        return (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`px-2.5 py-0.5 rounded border text-xs font-extrabold tabular-nums ${evalSanc.badgeClass}`}
+                            >
+                              Cantidad: {evalSanc.cantidadTexto} · {evalSanc.label}
+                            </span>
+                            {esCondicional && (
+                              <span className="px-2.5 py-0.5 rounded border text-xs font-extrabold bg-[#f8d7da] text-[#842029] border-[#f5c2c7]">
+                                Estado: Condicional (RN-03)
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
 
-                    <div className="p-4">
+                    <div className="p-4 space-y-3">
+                      {(detalleAlumno.estado_convivencia === 'Condicional' ||
+                        detalleAlumno.convivencia_rn03?.esCondicional) && (
+                        <div className="p-3 rounded-lg border bg-[#f8d7da]/55 border-[#f5c2c7] text-[#842029] text-xs font-medium">
+                          <strong className="block">
+                            Convivencia Condicional (RN-03) — Requiere Gabinete Psicopedagógico y Firma del Tutor
+                          </strong>
+                          <span>
+                            Gabinete pendientes: {detalleAlumno.convivencia_rn03?.pendientesGabinete ?? 0} · Firmas de tutor pendientes:{' '}
+                            {detalleAlumno.convivencia_rn03?.pendientesFirmaTutor ?? 0}
+                          </span>
+                        </div>
+                      )}
+
                       {detalleAlumno.sanciones.length === 0 ? (
                         <p className="text-xs text-slate-500">
-                          El estudiante no registra sanciones disciplinarias.
+                          El estudiante no registra incidencias disciplinarias.
                         </p>
                       ) : (
                         <ul className="space-y-2.5">
-                          {detalleAlumno.sanciones.map((s) => (
-                            <li
-                              key={s.id}
-                              className="p-3 rounded-lg bg-rose-50/50 border border-rose-200/80 text-xs space-y-1"
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-bold text-rose-800">
-                                  {s.valor} — <span className="text-slate-700">{s.materia}</span>
-                                </span>
-                                <span className="text-[11px] font-semibold text-slate-500">
-                                  Fecha: {s.fecha || '-'}
-                                </span>
-                              </div>
-                              <p className="text-slate-700">
-                                <span className="font-bold text-slate-800">Observación: </span>
-                                {s.observacion}
-                              </p>
-                            </li>
-                          ))}
+                          {detalleAlumno.sanciones.map((s) => {
+                            const cfg = resolverGravedadSancionRN03(s.gravedad || s.valor, s.valor);
+                            const peso = s.pesoSancion ?? cfg.pesoNumerico;
+                            return (
+                              <li
+                                key={s.id}
+                                className={`p-3 rounded-lg border text-xs space-y-1.5 ${cfg.alertCardClass}`}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className={`px-2 py-0.5 rounded border font-bold ${cfg.badgeClass}`}>
+                                      Nivel {cfg.nivel} · {cfg.gravedad}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded bg-white/80 border border-slate-200 text-slate-700 font-semibold">
+                                      {peso === 0 ? 'Sin cómputo (0)' : `Computa: ${formatearNumeroDecimalAr(peso)}`}
+                                    </span>
+                                    <span className="font-semibold text-slate-700">· {s.materia}</span>
+                                  </div>
+                                  <span className="text-[11px] font-semibold text-slate-500 font-mono">
+                                    Fecha: {s.fecha || '-'}
+                                  </span>
+                                </div>
+                                <p className="text-slate-700">
+                                  <span className="font-bold text-slate-800">Observación: </span>
+                                  {s.observacion}
+                                  {s.articuloAEC ? ` (Art. AEC: ${s.articuloAEC})` : ''}
+                                </p>
+                                {s.descargoAlumno && (
+                                  <p className="text-slate-700">
+                                    <span className="font-bold text-slate-800">Descargo: </span>
+                                    {s.descargoAlumno}
+                                  </p>
+                                )}
+                                {(cfg.requiereGabinetePsicopedagogico || s.requiereGabinetePsicopedagogico) && (
+                                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                    <span className="px-2 py-0.5 rounded border bg-[#f8d7da] text-[#842029] border-[#f5c2c7] text-[10px] font-bold">
+                                      Gabinete: {s.intervencionGabineteEstado || 'Pendiente de intervención'}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded border bg-white/80 text-slate-800 border-slate-300 text-[10px] font-bold">
+                                      Firma Tutor:{' '}
+                                      {s.estadoNotificacion === 'Firmada / Acuse de Recibo'
+                                        ? 'Firmada / Acuse de Recibo'
+                                        : 'Pendiente firma'}
+                                    </span>
+                                  </div>
+                                )}
+                              </li>
+                            );
+                          })}
                         </ul>
                       )}
                     </div>
                   </div>
 
-                  {/* 4b. Asistencias e Inasistencias por Asignatura */}
-                  {detalleAlumno.inasistencias && (
-                    <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                      <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-amber-600" />
-                          <h5 className="font-bold text-xs uppercase tracking-wider text-[#1b2a4a]">
-                            Asistencias e Inasistencias por Asignatura
-                          </h5>
+                  {/* 4b. Asistencias e Inasistencias por Asignatura (RN-02) */}
+                  {detalleAlumno.inasistencias && (() => {
+                    const evalInas =
+                      detalleAlumno.inasistencias_rn02 ||
+                      evaluarEstadoInasistenciasRN02(detalleAlumno.cantidad_inasistencias ?? 0);
+                    return (
+                      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                        <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <Calendar className="w-4 h-4 text-[#1b2a4a]" />
+                            <h5 className="font-bold text-xs uppercase tracking-wider text-[#1b2a4a]">
+                              Asistencias e Inasistencias (RN-02 · L = 25)
+                            </h5>
+                          </div>
+                          <span
+                            className={`px-2.5 py-0.5 rounded border text-xs font-extrabold tabular-nums ${evalInas.badgeClass}`}
+                          >
+                            {evalInas.acumuladoTexto} / {evalInas.limite} ({evalInas.porcentajeTexto}) · {evalInas.label}
+                          </span>
                         </div>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${
-                            (detalleAlumno.cantidad_inasistencias || 0) > 0
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          }`}
-                        >
-                          Faltas computadas: {detalleAlumno.cantidad_inasistencias ?? 0}
-                        </span>
-                      </div>
 
-                      <div className="p-4">
-                        {detalleAlumno.inasistencias.length === 0 ? (
-                          <p className="text-xs text-slate-500">
-                            No registra faltas o asistencias cargadas en asignaturas.
-                          </p>
-                        ) : (
-                          <ul className="space-y-2">
-                            {detalleAlumno.inasistencias.map((inas) => {
-                              const esPresente = inas.valor.trim().toLowerCase() === 'presente';
-                              return (
-                                <li
-                                  key={inas.id}
-                                  className={`p-3 rounded-lg border text-xs space-y-1 ${
-                                    esPresente
-                                      ? 'bg-emerald-50/50 border-emerald-200/80'
-                                      : 'bg-amber-50/50 border-amber-200/80'
-                                  }`}
-                                >
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span
-                                      className={`font-bold ${
-                                        esPresente ? 'text-emerald-800' : 'text-amber-900'
-                                      }`}
-                                    >
-                                      {inas.valor} —{' '}
-                                      <span className="text-slate-700">{inas.materia}</span>
-                                    </span>
-                                    <span className="text-[11px] font-semibold text-slate-500">
-                                      Fecha: {inas.fecha || '-'}
-                                    </span>
-                                  </div>
-                                  <p className="text-slate-700">
-                                    <span className="font-bold text-slate-800">Observación: </span>
-                                    {inas.observacion}
-                                  </p>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
+                        <div className="p-4 space-y-3">
+                          {evalInas.requiereNotificacionPreventiva && (
+                            <div
+                              className={`p-3 rounded-lg border text-xs font-medium ${
+                                evalInas.requiereCitacionCritica
+                                  ? 'bg-[#f8d7da]/50 border-[#f5c2c7] text-[#842029]'
+                                  : 'bg-amber-50 border-amber-300 text-amber-900'
+                              }`}
+                            >
+                              <strong className="block">{evalInas.descripcion}</strong>
+                              <span>{evalInas.accionRequerida}</span>
+                            </div>
+                          )}
+
+                          {detalleAlumno.inasistencias.length === 0 ? (
+                            <p className="text-xs text-slate-500">
+                              No registra faltas o asistencias cargadas en asignaturas.
+                            </p>
+                          ) : (
+                            <ul className="space-y-2">
+                              {detalleAlumno.inasistencias.map((inas) => {
+                                const rnItem = resolverPesoYTipologiaAsistencia({
+                                  tipologia: inas.tipologia,
+                                  valor: inas.valor,
+                                  peso_falta: inas.peso_falta,
+                                  observacion: inas.observacion,
+                                });
+                                const itemBoxCls =
+                                  rnItem.peso === 0
+                                    ? 'bg-[#d1e7dd]/35 border-[#badbcc]'
+                                    : rnItem.peso < 1
+                                    ? 'bg-amber-50/70 border-amber-200'
+                                    : 'bg-[#f8d7da]/35 border-[#f5c2c7]';
+                                const itemTitleCls =
+                                  rnItem.peso === 0
+                                    ? 'text-[#0f5132]'
+                                    : rnItem.peso < 1
+                                    ? 'text-amber-900'
+                                    : 'text-[#842029]';
+                                return (
+                                  <li
+                                    key={inas.id}
+                                    className={`p-3 rounded-lg border text-xs space-y-1 ${itemBoxCls}`}
+                                  >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className={`font-bold ${itemTitleCls}`}>
+                                        {rnItem.tipologia} ({formatearPesoFaltaAr(rnItem.peso)}) —{' '}
+                                        <span className="text-slate-700">{inas.materia}</span>
+                                      </span>
+                                      <span className="text-[11px] font-semibold text-slate-500 font-mono">
+                                        Fecha: {inas.fecha || '-'}
+                                      </span>
+                                    </div>
+                                    <p className="text-slate-700">
+                                      <span className="font-bold text-slate-800">Observación: </span>
+                                      {inas.observacion}
+                                    </p>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {/* 5. Observación General */}
                   <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">

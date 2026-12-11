@@ -5,8 +5,10 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { IUser, IMateria, IAsistencia } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { validarRangoFechas } from '../../utils/dateRangeFilter.js';
 
 interface FichaDocenteData {
   docente: IUser;
@@ -22,6 +24,9 @@ export const ConsultaPersonasView: React.FC = () => {
   // Filtros
   const [queryBusqueda, setQueryBusqueda] = useState('');
   const [categoria, setCategoria] = useState('todos');
+  const [fechaDesde, setFechaDesde] = useState('');
+  const [fechaHasta, setFechaHasta] = useState('');
+  const [errorFechas, setErrorFechas] = useState<string | null>(null);
 
   // Ficha Docente Modal
   const [isFichaOpen, setIsFichaOpen] = useState(false);
@@ -29,21 +34,34 @@ export const ConsultaPersonasView: React.FC = () => {
   const [cargandoFicha, setCargandoFicha] = useState(false);
 
   const fetchPersonas = async () => {
+    const errFecha = validarRangoFechas(fechaDesde, fechaHasta);
+    if (errFecha) {
+      setErrorFechas(errFecha);
+      setCargando(false);
+      return;
+    }
+    setErrorFechas(null);
     setCargando(true);
     try {
       const token = localStorage.getItem('token');
-      let url = `/api/no-docente/personas?categoria=${categoria}`;
+      const params = new URLSearchParams();
+      params.append('categoria', categoria);
       if (queryBusqueda.trim()) {
-        url += `&query=${encodeURIComponent(queryBusqueda.trim())}`;
+        params.append('query', queryBusqueda.trim());
       }
+      if (fechaDesde) params.append('fechaDesde', fechaDesde);
+      if (fechaHasta) params.append('fechaHasta', fechaHasta);
 
-      const res = await fetch(url, {
+      const res = await fetch(`/api/no-docente/personas?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       if (res.ok) {
         const data = await res.json();
         setPersonas(data);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        if (err.error) setErrorFechas(err.error);
       }
     } catch (err) {
       console.error('Error al consultar personas:', err);
@@ -57,7 +75,7 @@ export const ConsultaPersonasView: React.FC = () => {
       fetchPersonas();
     }, 300);
     return () => clearTimeout(timer);
-  }, [queryBusqueda, categoria]);
+  }, [queryBusqueda, categoria, fechaDesde, fechaHasta]);
 
   // Abrir Ficha Completa del Docente
   const handleVerFichaDocente = async (docenteId: string) => {
@@ -87,37 +105,46 @@ export const ConsultaPersonasView: React.FC = () => {
   return (
     <div className="p-8 max-w-7xl mx-auto font-sans space-y-6">
       {/* Tarjeta con Filtros y Buscador */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-          <div className="flex-1 relative">
-            <svg
-              className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+          <div className="lg:col-span-2 relative">
+            <label htmlFor="cp-busqueda" className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+              Buscar
+            </label>
+            <div className="relative">
+              <svg
+                className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
+              </svg>
+              <input
+                id="cp-busqueda"
+                type="text"
+                placeholder="Buscar por DNI, Nombre, Apellido o Curso..."
+                value={queryBusqueda}
+                onChange={(e) => setQueryBusqueda(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
               />
-            </svg>
-            <input
-              type="text"
-              placeholder="Buscar por DNI, Nombre, Apellido o Curso..."
-              value={queryBusqueda}
-              onChange={(e) => setQueryBusqueda(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
-            />
+            </div>
           </div>
 
-          <div className="flex items-center space-x-3 shrink-0">
-            <span className="text-xs font-bold uppercase text-slate-500">Filtrar por Categoría:</span>
+          <div>
+            <label htmlFor="cp-categoria" className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+              Categoría
+            </label>
             <select
+              id="cp-categoria"
               value={categoria}
               onChange={(e) => setCategoria(e.target.value)}
-              className="px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 cursor-pointer"
+              className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 cursor-pointer"
             >
               <option value="todos">Todos (Docentes, Alumnos y Padres)</option>
               <option value="Docente">Docentes</option>
@@ -125,7 +152,50 @@ export const ConsultaPersonasView: React.FC = () => {
               <option value="Padre">Padres / Tutores</option>
             </select>
           </div>
+
+          <div>
+            <label htmlFor="cp-fecha-desde" className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+              Fecha Desde
+            </label>
+            <input
+              id="cp-fecha-desde"
+              type="date"
+              value={fechaDesde}
+              max={fechaHasta || undefined}
+              onChange={(e) => {
+                const val = e.target.value;
+                setFechaDesde(val);
+                setErrorFechas(validarRangoFechas(val, fechaHasta));
+              }}
+              className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="cp-fecha-hasta" className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+              Fecha Hasta
+            </label>
+            <input
+              id="cp-fecha-hasta"
+              type="date"
+              value={fechaHasta}
+              min={fechaDesde || undefined}
+              onChange={(e) => {
+                const val = e.target.value;
+                setFechaHasta(val);
+                setErrorFechas(validarRangoFechas(fechaDesde, val));
+              }}
+              className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+            />
+          </div>
         </div>
+
+        {errorFechas && (
+          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorFechas}</span>
+          </div>
+        )}
       </div>
 
       {/* Tabla Unificada de Personas */}
@@ -156,7 +226,7 @@ export const ConsultaPersonasView: React.FC = () => {
                     <tr key={p._id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-4 px-4 font-mono text-xs font-bold text-slate-800">{p.dni}</td>
                       <td className="py-4 px-4 font-bold text-slate-900">
-                        {p.apellido}, {p.nombre}
+                        {p.nombre === 'Tutor/Padre' ? `${p.nombre} ${p.apellido}` : `${p.apellido}, ${p.nombre}`}
                       </td>
                       <td className="py-4 px-4">
                         <span

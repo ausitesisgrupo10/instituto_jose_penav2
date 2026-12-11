@@ -89,6 +89,9 @@ const AsistenciaDocenteSchema = new Schema<IAsistenciaDocenteDocument>(
   }
 );
 
+AsistenciaDocenteSchema.index({ docente_id: 1, fecha: -1 });
+AsistenciaDocenteSchema.index({ estado: 1, createdAt: -1 });
+
 export const AsistenciaDocente: mongoose.Model<IAsistenciaDocenteDocument> =
   mongoose.models.AsistenciaDocente ||
   mongoose.model<IAsistenciaDocenteDocument>('AsistenciaDocente', AsistenciaDocenteSchema);

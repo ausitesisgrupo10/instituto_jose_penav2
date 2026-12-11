@@ -7,6 +7,7 @@
 import { Response, NextFunction } from 'express';
 import { AuthRequest } from './authMiddleware.js';
 import { Parentesco } from '../models/Parentesco.js';
+import { validarObjectId } from '../utils/validadoresBackend.js';
 
 /**
  * @función validarVinculoParentesco
@@ -34,12 +35,13 @@ export async function validarVinculoParentesco(
     }
 
     // Extraer el alumnoId desde params, query o body
-    const alumnoId = req.params.alumnoId || req.query.alumnoId || req.body.alumnoId;
-
-    if (!alumnoId) {
-      res.status(400).json({ error: 'Identificador del alumno no provisto en la solicitud.' });
+    const alumnoIdRaw = req.params.alumnoId || req.query.alumnoId || req.body?.alumnoId;
+    const alumnoIdCheck = validarObjectId(alumnoIdRaw, 'identificador del alumno', true);
+    if (!alumnoIdCheck.ok || !alumnoIdCheck.value) {
+      res.status(400).json({ error: alumnoIdCheck.error });
       return;
     }
+    const alumnoId = alumnoIdCheck.value;
 
     // Si el usuario logueado es el propio alumno consultando sus datos
     if (req.usuario.rol === 'Alumno' && String(req.usuario._id) === String(alumnoId)) {

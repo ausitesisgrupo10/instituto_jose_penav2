@@ -47,6 +47,8 @@ const RegistroDocenteSchema = new Schema<IRegistroDocenteDocument>(
   }
 );
 
+RegistroDocenteSchema.index({ docente_id: 1, tipo: 1, fecha: -1 });
+
 export const RegistroDocente: mongoose.Model<IRegistroDocenteDocument> =
   mongoose.models.RegistroDocente ||
   mongoose.model<IRegistroDocenteDocument>('RegistroDocente', RegistroDocenteSchema);

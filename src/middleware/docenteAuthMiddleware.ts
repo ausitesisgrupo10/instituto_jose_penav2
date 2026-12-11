@@ -5,6 +5,7 @@
  */
 
 import { Response, NextFunction } from 'express';
+import mongoose from 'mongoose';
 import { AuthRequest } from './authMiddleware.js';
 import { Materia } from '../models/Materia.js';
 import { RegistroAcademico } from '../models/RegistroAcademico.js';
@@ -55,6 +56,10 @@ export async function validarTitularidadMateria(
 
     let registroExistente: any = null;
     if (req.params && req.params.id) {
+      if (!mongoose.Types.ObjectId.isValid(String(req.params.id))) {
+        res.status(400).json({ error: 'El identificador del registro no es un ObjectId válido.' });
+        return;
+      }
       registroExistente = await RegistroAcademico.findById(req.params.id);
       if (!registroExistente) {
         res.status(404).json({ error: 'Registro académico no encontrado.' });
@@ -65,11 +70,19 @@ export async function validarTitularidadMateria(
       if (!tipoRegistro) tipoRegistro = registroExistente.tipo;
     }
 
-    if (req.body && req.body.materia_id) {
-      materiaIdStr = req.body.materia_id.toString();
+    if (req.body && req.body.materia_id !== undefined && req.body.materia_id !== null && req.body.materia_id !== '') {
+      if (typeof req.body.materia_id !== 'string' || !mongoose.Types.ObjectId.isValid(req.body.materia_id)) {
+        res.status(400).json({ error: 'El ID de materia seleccionado no es válido.' });
+        return;
+      }
+      materiaIdStr = req.body.materia_id.trim();
     }
-    if (req.body && req.body.alumno_id) {
-      alumnoIdStr = req.body.alumno_id.toString();
+    if (req.body && req.body.alumno_id !== undefined && req.body.alumno_id !== null && req.body.alumno_id !== '') {
+      if (typeof req.body.alumno_id !== 'string' || !mongoose.Types.ObjectId.isValid(req.body.alumno_id)) {
+        res.status(400).json({ error: 'El ID de alumno seleccionado no es válido.' });
+        return;
+      }
+      alumnoIdStr = req.body.alumno_id.trim();
     }
 
     if (!materiaIdStr) {

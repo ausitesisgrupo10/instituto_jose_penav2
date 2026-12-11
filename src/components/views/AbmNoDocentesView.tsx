@@ -22,6 +22,8 @@ import {
   Lock,
 } from 'lucide-react';
 import { IUser } from '../../types.js';
+import { SolicitarBajaModal } from '../SolicitarBajaModal.js';
+import { DIRECTOR_NOTIF_EVENT, SOLICITUD_BAJA_EVENT } from '../DirectorNotificacionesBell.js';
 
 interface NoDocenteAbmItem {
   _id: string;
@@ -83,8 +85,10 @@ interface AbmNoDocentesViewProps {
 
 export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario }) => {
   const esDirector = usuario?.rol === 'Director';
+  const esNoDocente = usuario?.rol === 'No Docente';
 
   const [noDocentes, setNoDocentes] = useState<NoDocenteAbmItem[]>([]);
+  const [pendientesBajaIds, setPendientesBajaIds] = useState<Set<string>>(new Set());
   const [cargando, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
 
@@ -110,6 +114,30 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
   } | null>(null);
   const [procesandoBaja, setProcesandoBaja] = useState(false);
 
+  // Modal Solicitud de Baja Lógica (No Docente -> Director)
+  const [solicitudBajaObjetivo, setSolicitudBajaObjetivo] = useState<NoDocenteAbmItem | null>(null);
+
+  const cargarPendientesBaja = useCallback(async () => {
+    if (!esDirector && !esNoDocente) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/solicitudes-baja?estado=Pendiente', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const ids = new Set<string>(
+          (data.pendientes || [])
+            .filter((s: any) => s.objetivo_tipo === 'No Docente')
+            .map((s: any) => String(s.objetivo_id))
+        );
+        setPendientesBajaIds(ids);
+      }
+    } catch {
+      // Silencioso
+    }
+  }, [esDirector, esNoDocente]);
+
   const cargarNoDocentes = useCallback(async () => {
     setCargando(true);
     try {
@@ -123,16 +151,25 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
       } else {
         setMensaje({ tipo: 'error', texto: 'No se pudo obtener la nómina de personal No Docente.' });
       }
+      await cargarPendientesBaja();
     } catch (err) {
       console.error('Error al cargar No Docentes ABM:', err);
       setMensaje({ tipo: 'error', texto: 'Error de conexión con el servidor.' });
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [cargarPendientesBaja]);
 
   useEffect(() => {
     cargarNoDocentes();
+  }, [cargarNoDocentes]);
+
+  useEffect(() => {
+    const handler = () => {
+      cargarNoDocentes();
+    };
+    window.addEventListener(SOLICITUD_BAJA_EVENT, handler);
+    return () => window.removeEventListener(SOLICITUD_BAJA_EVENT, handler);
   }, [cargarNoDocentes]);
 
   const areasDisponibles = useMemo(() => {
@@ -322,6 +359,7 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
         });
         setConfirmarBaja(null);
         await cargarNoDocentes();
+        window.dispatchEvent(new Event(DIRECTOR_NOTIF_EVENT));
       } else {
         setMensaje({ tipo: 'error', texto: data.error || 'No se pudo procesar la acción.' });
         setConfirmarBaja(null);
@@ -343,8 +381,8 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
           <p className="text-xs text-slate-500 mt-1">
             Base de datos del personal No Docente (Preceptoría y Secretaría) del Instituto José Peña.{' '}
             {esDirector
-              ? 'Como Directivo puede crear, modificar e inactivar o dar de baja agentes.'
-              : 'Puede crear y modificar registros. La inactivación o baja corresponde exclusivamente al Directivo.'}
+              ? 'Como Directivo puede crear, modificar y confirmar bajas lógicas de agentes.'
+              : 'Puede crear, modificar y solicitar bajas lógicas al Director para su confirmación.'}
           </p>
         </div>
 
@@ -572,7 +610,7 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
 
-                        {esDirector && (
+                        {esDirector ? (
                           <>
                             {nd.estado === 'Activo' ? (
                               <button
@@ -604,7 +642,24 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
                               </>
                             )}
                           </>
-                        )}
+                        ) : esNoDocente && nd.estado === 'Activo' ? (
+                          pendientesBajaIds.has(nd._id) ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold border border-amber-200">
+                              <Lock className="w-3 h-3" />
+                              Baja pendiente
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setSolicitudBajaObjetivo(nd)}
+                              title="Solicitar baja lógica al Director"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px] border border-amber-200 transition-colors cursor-pointer"
+                            >
+                              <UserX className="w-3 h-3" />
+                              <span>Solicitar Baja</span>
+                            </button>
+                          )
+                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -938,6 +993,28 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
           </div>
         </div>
       )}
+
+      {/* Modal Solicitud de Baja Lógica (No Docente -> Director) */}
+      <SolicitarBajaModal
+        abierto={Boolean(solicitudBajaObjetivo)}
+        objetivoTipo="No Docente"
+        objetivoId={solicitudBajaObjetivo?._id || ''}
+        objetivoTitulo={
+          solicitudBajaObjetivo
+            ? `${solicitudBajaObjetivo.apellido}, ${solicitudBajaObjetivo.nombre} (DNI ${solicitudBajaObjetivo.dni})`
+            : ''
+        }
+        objetivoDetalle={
+          solicitudBajaObjetivo
+            ? `N° ${solicitudBajaObjetivo.numero} · ${solicitudBajaObjetivo.area_usuario} (${solicitudBajaObjetivo.cargo_sector})`
+            : ''
+        }
+        onClose={() => setSolicitudBajaObjetivo(null)}
+        onSuccess={(msg) => {
+          setMensaje({ tipo: 'exito', texto: msg });
+          cargarPendientesBaja();
+        }}
+      />
     </div>
   );
 };

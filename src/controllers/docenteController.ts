@@ -14,6 +14,23 @@ import { Parentesco } from '../models/Parentesco.js';
 import { Seccion } from '../models/Seccion.js';
 import { Curso } from '../models/Curso.js';
 import { Asistencia } from '../models/Asistencia.js';
+import {
+  evaluarEstadoInasistenciasRN02,
+  evaluarEstadoSancionesRN02,
+  redondearDosDecimales,
+  resolverPesoYTipologiaAsistencia,
+} from '../utils/inasistenciasRn02.js';
+import {
+  evaluarResumenConvivenciaRN03,
+  obtenerPesoSancionRN03,
+  resolverGravedadSancionRN03,
+} from '../utils/sancionesRn03.js';
+import {
+  validarAdjuntoOpcional,
+  validarFechaIsoOpcional,
+  validarObjectId,
+  validarTexto,
+} from '../utils/validadoresBackend.js';
 
 /**
  * @función obtenerPerfilDocente
@@ -137,7 +154,29 @@ export async function obtenerInasistenciasYActasDocente(req: AuthRequest, res: R
       return;
     }
 
-    const registros = await AsistenciaDocente.find({ docente_id: req.usuario._id })
+    const { fechaDesde, fechaHasta } = req.query as Record<string, string | undefined>;
+    const desdeTrim = String(fechaDesde || '').trim();
+    const hastaTrim = String(fechaHasta || '').trim();
+    if (desdeTrim && hastaTrim && desdeTrim > hastaTrim) {
+      res.status(400).json({ error: 'La "Fecha Desde" no puede ser mayor que la "Fecha Hasta".' });
+      return;
+    }
+
+    const filtro: Record<string, any> = { docente_id: req.usuario._id };
+    if (desdeTrim || hastaTrim) {
+      const rango: Record<string, Date> = {};
+      if (/^\d{4}-\d{2}-\d{2}$/.test(desdeTrim)) {
+        rango.$gte = new Date(`${desdeTrim}T00:00:00.000Z`);
+      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(hastaTrim)) {
+        rango.$lte = new Date(`${hastaTrim}T23:59:59.999Z`);
+      }
+      if (Object.keys(rango).length > 0) {
+        filtro.fecha = rango;
+      }
+    }
+
+    const registros = await AsistenciaDocente.find(filtro)
       .populate('revisado_por', 'nombre apellido rol')
       .sort({ fecha: -1, createdAt: -1 });
 
@@ -192,31 +231,40 @@ export async function solicitarInasistenciaDocente(req: AuthRequest, res: Respon
 
     const { fecha, motivo, observacion, adjunto_nombre, adjunto_tipo, adjunto_data } = req.body;
 
-    if (!motivo || String(motivo).trim() === '') {
-      res.status(400).json({ error: 'Debe seleccionar un motivo para la solicitud de inasistencia.' });
+    const vMotivo = validarTexto(motivo, 'motivo', { obligatorio: true, minLen: 2, maxLen: 200 });
+    if (!vMotivo.ok) {
+      res.status(400).json({ error: vMotivo.error });
       return;
     }
 
-    if (adjunto_data) {
-      const tipoValido = adjunto_tipo === 'image/png' || adjunto_tipo === 'application/pdf';
-      const nombreLower = String(adjunto_nombre || '').toLowerCase();
-      const extensionValida = nombreLower.endsWith('.png') || nombreLower.endsWith('.pdf');
-      if (!tipoValido && !extensionValida) {
-        res.status(400).json({ error: 'Solo se permiten archivos en formato PNG o PDF como constancia.' });
-        return;
-      }
+    const vObs = validarTexto(observacion, 'observación', { maxLen: 1000, defaultValor: '' });
+    if (!vObs.ok) {
+      res.status(400).json({ error: vObs.error });
+      return;
+    }
+
+    const vFecha = validarFechaIsoOpcional(fecha, 'fecha de solicitud', { obligatorio: false });
+    if (!vFecha.ok) {
+      res.status(400).json({ error: vFecha.error });
+      return;
+    }
+
+    const vAdjunto = validarAdjuntoOpcional(adjunto_nombre, adjunto_tipo, adjunto_data);
+    if (!vAdjunto.ok || !vAdjunto.value) {
+      res.status(400).json({ error: vAdjunto.error || 'Archivo adjunto inválido.' });
+      return;
     }
 
     const nuevaSolicitud = await AsistenciaDocente.create({
       docente_id: req.usuario._id,
-      fecha: fecha ? new Date(`${fecha}T12:00:00`) : new Date(),
+      fecha: vFecha.value || new Date(),
       estado: 'Pendiente',
-      motivo: String(motivo).trim(),
-      observacion: observacion ? String(observacion).trim() : '',
+      motivo: vMotivo.value,
+      observacion: vObs.value || '',
       notificacion_leida: false,
-      adjunto_nombre: adjunto_nombre ? String(adjunto_nombre) : '',
-      adjunto_tipo: adjunto_tipo ? String(adjunto_tipo) : '',
-      adjunto_data: adjunto_data ? String(adjunto_data) : '',
+      adjunto_nombre: vAdjunto.value.adjunto_nombre,
+      adjunto_tipo: vAdjunto.value.adjunto_tipo,
+      adjunto_data: vAdjunto.value.adjunto_data,
     });
 
     res.status(201).json({
@@ -397,13 +445,20 @@ export async function buscarRegistrosDocente(req: AuthRequest, res: Response): P
     const filtroNombre = nombre ? normalizarTexto(nombre) : '';
     const filtroDni = dni ? dni.replace(/\D/g, '').trim() : '';
 
+    const desdeTrim = fechaDesde ? fechaDesde.trim() : '';
+    const hastaTrim = fechaHasta ? fechaHasta.trim() : '';
+    if (desdeTrim && hastaTrim && desdeTrim > hastaTrim) {
+      res.status(400).json({ error: 'La "Fecha Desde" no puede ser mayor que la "Fecha Hasta".' });
+      return;
+    }
+
     const fechaDesdeDate =
-      fechaDesde && /^\d{4}-\d{2}-\d{2}$/.test(fechaDesde.trim())
-        ? new Date(`${fechaDesde.trim()}T00:00:00.000Z`)
+      desdeTrim && /^\d{4}-\d{2}-\d{2}$/.test(desdeTrim)
+        ? new Date(`${desdeTrim}T00:00:00.000Z`)
         : null;
     const fechaHastaDate =
-      fechaHasta && /^\d{4}-\d{2}-\d{2}$/.test(fechaHasta.trim())
-        ? new Date(`${fechaHasta.trim()}T23:59:59.999Z`)
+      hastaTrim && /^\d{4}-\d{2}-\d{2}$/.test(hastaTrim)
+        ? new Date(`${hastaTrim}T23:59:59.999Z`)
         : null;
     const hayFiltroFecha = Boolean(fechaDesdeDate || fechaHastaDate);
 
@@ -458,7 +513,7 @@ export async function buscarRegistrosDocente(req: AuthRequest, res: Response): P
         nombre_materia: a.nombre_materia,
       }));
 
-    const filtroNotasQuery: any = { tipo: 'nota' };
+    const filtroNotasQuery: any = { tipo: 'nota', estado: { $ne: 'Inactivo' } };
     if (esModoAsignaturaDocente) {
       filtroNotasQuery.materia_id = { $in: materiaIdsDocente };
     }
@@ -478,7 +533,7 @@ export async function buscarRegistrosDocente(req: AuthRequest, res: Response): P
         Curso.find({}),
         RegistroAcademico.find(filtroNotasQuery).select('alumno_id materia_id valor fecha'),
         esModoAsignaturaDocente
-          ? RegistroAcademico.find({ materia_id: { $in: materiaIdsDocente } }).select(
+          ? RegistroAcademico.find({ materia_id: { $in: materiaIdsDocente }, estado: { $ne: 'Inactivo' } }).select(
               'alumno_id materia_id fecha'
             )
           : Promise.resolve([]),
@@ -637,6 +692,10 @@ export async function buscarRegistrosDocente(req: AuthRequest, res: Response): P
             meta.sanciones !== undefined && meta.sanciones !== null && meta.sanciones !== ''
               ? Number(meta.sanciones)
               : 0,
+          estado_convivencia:
+            String(meta.estado_convivencia || '').trim().toLowerCase() === 'condicional'
+              ? 'Condicional'
+              : 'Regular',
           _perteneceSeccionDocente:
             (seccionIdDirecto && seccionIdsDocente.has(seccionIdDirecto)) ||
             asignaturasAsociadas.size > 0,
@@ -730,9 +789,13 @@ export async function obtenerDetalleRegistroAlumno(req: AuthRequest, res: Respon
       return;
     }
 
-    const { alumnoId } = req.params;
+    const vAlumnoId = validarObjectId(req.params.alumnoId, 'ID del alumno');
+    if (!vAlumnoId.ok) {
+      res.status(400).json({ error: vAlumnoId.error });
+      return;
+    }
 
-    const alumno: any = await User.findOne({ _id: alumnoId, rol: 'Alumno' })
+    const alumno: any = await User.findOne({ _id: vAlumnoId.value, rol: 'Alumno' })
       .select('_id dni nombre apellido turno curso_id seccion_id perfil_metadata')
       .populate('curso_id', 'nombre_curso nivel')
       .populate({
@@ -773,12 +836,12 @@ export async function obtenerDetalleRegistroAlumno(req: AuthRequest, res: Respon
       seccionId
         ? Materia.find({ seccion_id: seccionId }).select('_id nombre_materia docente_id')
         : Promise.resolve([]),
-      RegistroAcademico.find({ alumno_id: alumno._id })
+      RegistroAcademico.find({ alumno_id: alumno._id, estado: { $ne: 'Inactivo' } })
         .populate('materia_id', '_id nombre_materia')
         .sort({ fecha: -1 }),
       Asistencia.find({ persona_id: alumno._id, tipo_persona: 'Alumno' })
-        .sort({ fecha: -1 })
-        .limit(10),
+        .populate('materia_id', '_id nombre_materia')
+        .sort({ fecha: -1 }),
     ]);
 
     // 1. Padres / Tutores registrados en Parentesco
@@ -817,6 +880,15 @@ export async function obtenerDetalleRegistroAlumno(req: AuthRequest, res: Respon
       id: string;
       fecha: string;
       valor: string;
+      gravedad: string;
+      nivel_gravedad: 1 | 2 | 3;
+      pesoSancion: number;
+      articuloAEC: string;
+      descargoAlumno: string;
+      estadoNotificacion: string;
+      requiereGabinetePsicopedagogico: boolean;
+      intervencionGabineteEstado: string;
+      requiereFirmaTutor: boolean;
       observacion: string;
       materia: string;
     }> = [];
@@ -825,6 +897,8 @@ export async function obtenerDetalleRegistroAlumno(req: AuthRequest, res: Respon
       id: string;
       fecha: string;
       valor: string;
+      tipologia: string;
+      peso_falta: number;
       observacion: string;
       materia: string;
     }> = [];
@@ -858,26 +932,79 @@ export async function obtenerDetalleRegistroAlumno(req: AuthRequest, res: Respon
           entry.trimestre1.push(notaFormateada);
         }
       } else if (reg.tipo === 'sancion') {
+        const cfg = resolverGravedadSancionRN03(reg.gravedad, reg.valor);
+        const peso = obtenerPesoSancionRN03({
+          gravedad: reg.gravedad,
+          valor: reg.valor,
+          pesoSancion: reg.pesoSancion,
+        });
+        const estadoGab = cfg.requiereGabinetePsicopedagogico
+          ? reg.intervencionGabineteEstado && reg.intervencionGabineteEstado !== 'No requerida'
+            ? reg.intervencionGabineteEstado
+            : 'Pendiente de intervención'
+          : 'No requerida';
         sanciones.push({
           id: String(reg._id),
           fecha: reg.fecha ? new Date(reg.fecha).toISOString().split('T')[0] : '',
-          valor: reg.valor || 'Sanción',
+          valor: cfg.gravedad,
+          gravedad: cfg.gravedad,
+          nivel_gravedad: cfg.nivel,
+          pesoSancion: peso,
+          articuloAEC: reg.articuloAEC || '',
+          descargoAlumno: reg.descargoAlumno || '',
+          estadoNotificacion: reg.estadoNotificacion || 'Registrada',
+          requiereGabinetePsicopedagogico: cfg.requiereGabinetePsicopedagogico,
+          intervencionGabineteEstado: estadoGab,
+          requiereFirmaTutor: cfg.requiereFirmaTutor,
           observacion: reg.observacion || 'Sin observación especificada.',
           materia: matNombre,
         });
       } else if (reg.tipo === 'inasistencia') {
+        const resRn02 = resolverPesoYTipologiaAsistencia({
+          tipologiaAsistencia: reg.tipologiaAsistencia,
+          valor: reg.valor,
+          peso_falta: reg.peso_falta,
+          horarioRegistro: reg.horarioRegistro,
+          observacion: reg.observacion,
+        });
         inasistencias.push({
           id: String(reg._id),
           fecha: reg.fecha ? new Date(reg.fecha).toISOString().split('T')[0] : '',
-          valor: reg.valor || 'Ausente',
+          valor: resRn02.tipologia,
+          tipologia: resRn02.tipologia,
+          peso_falta: resRn02.peso,
           observacion: reg.observacion || 'Sin observación especificada.',
           materia: matNombre,
         });
       }
     }
 
+    for (const a of asistenciasAlumno as any[]) {
+      const resRn02 = resolverPesoYTipologiaAsistencia({
+        tipologia: a.tipologia,
+        estado: a.estado,
+        peso_falta: a.peso_falta,
+        horario_llegada: a.horario_llegada,
+        comentario: a.comentario,
+      });
+      if (resRn02.peso > 0) {
+        inasistencias.push({
+          id: String(a._id),
+          fecha: a.fecha ? new Date(a.fecha).toISOString().split('T')[0] : '',
+          valor: resRn02.tipologia,
+          tipologia: resRn02.tipologia,
+          peso_falta: resRn02.peso,
+          observacion: a.comentario || 'Asistencia diaria registrada por preceptoría.',
+          materia: a.materia_id?.nombre_materia || 'Preceptoría',
+        });
+      }
+    }
+
+    inasistencias.sort((a, b) => b.fecha.localeCompare(a.fecha));
+
     // 3. Observación general (prioriza la del perfil y complementa con comentarios de preceptoría/asistencias si existen)
     const comentariosAsistencia = (asistenciasAlumno as any[])
+      .slice(0, 10)
       .filter((a) => a.comentario && String(a.comentario).trim() !== '')
       .map((a) => `${a.fecha ? new Date(a.fecha).toISOString().split('T')[0] : ''}: ${a.comentario}`);
 
@@ -893,9 +1020,17 @@ export async function obtenerDetalleRegistroAlumno(req: AuthRequest, res: Respon
       .map((p: any) => p.padre_id?.perfil_metadata?.celular || p.padre_id?.perfil_metadata?.telefono)
       .find(Boolean);
 
-    const cantidadInasistenciasFaltas = inasistencias.filter(
-      (i) => String(i.valor || '').trim().toLowerCase() !== 'presente'
-    ).length;
+    const cantidadInasistenciasFaltas = redondearDosDecimales(
+      inasistencias.reduce((acc, i) => acc + (Number(i.peso_falta) || 0), 0)
+    );
+    const inasistenciasRn02 = evaluarEstadoInasistenciasRN02(cantidadInasistenciasFaltas);
+
+    const resumenConvivencia = evaluarResumenConvivenciaRN03(sanciones, meta.estado_convivencia);
+    const metaSancNum = parseFloat(String(meta.sanciones ?? 0).replace(',', '.'));
+    const cantidadSancionesFinal = redondearDosDecimales(
+      Math.max(resumenConvivencia.pesoNumericoComputado, Number.isFinite(metaSancNum) ? metaSancNum : 0)
+    );
+    const sancionesRn02 = evaluarEstadoSancionesRN02(cantidadSancionesFinal);
 
     res.json({
       id: String(alumno._id),
@@ -905,6 +1040,7 @@ export async function obtenerDetalleRegistroAlumno(req: AuthRequest, res: Respon
       curso: cursoNombre,
       division: divisionNombre,
       turno: turnoValor,
+      estado_convivencia: resumenConvivencia.estadoConvivencia,
       datos_personales: {
         padres_tutores: padresTutores,
         direccion: meta.direccion || 'No registrada',
@@ -915,9 +1051,12 @@ export async function obtenerDetalleRegistroAlumno(req: AuthRequest, res: Respon
         contacto: meta.contacto || meta.celular || meta.telefono || 'No registrado',
       },
       materias: Array.from(mapaMaterias.values()),
-      cantidad_sanciones: sanciones.length,
+      cantidad_sanciones: cantidadSancionesFinal,
+      sanciones_rn02: sancionesRn02,
+      convivencia_rn03: resumenConvivencia,
       sanciones,
       cantidad_inasistencias: cantidadInasistenciasFaltas,
+      inasistencias_rn02: inasistenciasRn02,
       inasistencias,
       observacion_general: observacionGeneral,
     });

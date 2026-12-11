@@ -151,7 +151,9 @@ function dibujarFichaEmision(
   doc.text('RESPONSABLE DE EMISIÓN:', 18, startY + 6);
 
   doc.setFont('helvetica', 'normal');
-  const nombreEmisor = usuario ? `${usuario.apellido}, ${usuario.nombre} (${usuario.rol})` : 'Personal Autorizado';
+  const nombreEmisor = usuario
+    ? `${usuario.nombre === 'Tutor/Padre' ? `${usuario.nombre} ${usuario.apellido}` : `${usuario.apellido}, ${usuario.nombre}`} (${usuario.rol})`
+    : 'Personal Autorizado';
   doc.text(nombreEmisor, 62, startY + 6);
 
   doc.setFont('helvetica', 'bold');

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diagrama de Colecciones Referenciadas y Cardinalidades — Instituto José Peña</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 3px solid #2563eb;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .title-wrap p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: #334155; border-color: #64748b; }
+    .btn-primary { background: #2563eb; border-color: #3b82f6; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .zoom-indicator {
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      min-width: 52px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1600px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+    }
+    .viewer-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .viewer-hint {
+      padding: 10px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 12.5px;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .canvas-viewport {
+      width: 100%;
+      height: 76vh;
+      min-height: 520px;
+      overflow: auto;
+      background: #f8fafc;
+      cursor: grab;
+      position: relative;
+    }
+    .canvas-viewport:active { cursor: grabbing; }
+    .canvas-stage {
+      transform-origin: top left;
+      display: inline-block;
+      padding: 16px;
+    }
+    .canvas-stage img {
+      display: block;
+      width: 2460px;
+      height: auto;
+      max-width: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .table-card {
+      margin-top: 24px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .table-card h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      color: #0f172a;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #0f172a;
+      color: #ffffff;
+      font-weight: 600;
+      position: sticky;
+      top: 66px;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    code {
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 11px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .badge-one { background: #d1fae5; color: #065f46; }
+    .badge-opt { background: #fef3c7; color: #92400e; }
+    @media print {
+      header, .viewer-hint { display: none !important; }
+      .canvas-viewport { height: auto !important; overflow: visible !important; }
+      .canvas-stage { transform: none !important; padding: 0 !important; }
+      .canvas-stage img { width: 100% !important; }
+      body { background: #ffffff; }
+      .viewer-card, .table-card { border: none; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-wrap">
+      <h1>Sección 4.2 — Diagrama de Colecciones Referenciadas (ObjectId) y Cardinalidades</h1>
+      <p>Sistema de Gestión Académica · Instituto José Peña · MongoDB / Mongoose (15 Colecciones)</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="zoomOut" type="button" title="Alejar">− Zoom</button>
+      <span class="zoom-indicator" id="zoomLabel">62%</span>
+      <button class="btn" id="zoomIn" type="button" title="Acercar">+ Zoom</button>
+      <button class="btn" id="zoomFit" type="button">Ajustar al ancho</button>
+      <button class="btn" id="zoom100" type="button">100%</button>
+      <a class="btn" href="/Diagrama_Colecciones_Referenciadas_Instituto_Jose_Pena.svg" target="_blank" rel="noopener">Abrir SVG puro</a>
+      <a class="btn btn-primary" href="/Diagrama_Colecciones_Referenciadas_Instituto_Jose_Pena.svg" download="Diagrama_Colecciones_Referenciadas_Instituto_Jose_Pena.svg">Descargar SVG</a>
+      <button class="btn" onclick="window.print()" type="button">Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="viewer-card">
+      <div class="viewer-hint">
+        <span><strong>Navegación:</strong> Arrastra para desplazarte o usa los controles de zoom (o Ctrl + Rueda del mouse). El diagrama permanece fijo y nunca se cierra al hacer clic.</span>
+        <span><strong>15 colecciones</strong> · Claves <code>PK</code>, <code>FK</code>, <code>UK</code> y cardinalidades <code>1:1</code> / <code>1:N</code> / <code>0..1:N</code></span>
+      </div>
+      <div class="canvas-viewport" id="viewport">
+        <div class="canvas-stage" id="stage">
+          <img src="/Diagrama_Colecciones_Referenciadas_Instituto_Jose_Pena.svg" alt="Diagrama ER de 15 colecciones MongoDB del Instituto José Peña" />
+        </div>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <h2>Tabla Completa de Relaciones Referenciadas (ObjectId) y Cardinalidades</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Colección Origen</th>
+            <th>Campo Referencia</th>
+            <th>Colección Destino</th>
+            <th>Cardinalidad</th>
+            <th>Regla de Integridad / Negocio</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td><code>secciones</code></td><td><code>curso_id</code></td><td><code>cursos._id</code></td><td><span class="badge">1:N</span></td><td>Un curso agrupa múltiples divisiones/turnos; índice único <code>(curso_id, nombre_seccion, turno)</code>.</td></tr>
+          <tr><td>2</td><td><code>usuarios</code></td><td><code>curso_id</code></td><td><code>cursos._id</code></td><td><span class="badge badge-opt">0..1:N</span></td><td>Asignación de curso para estudiantes; validado contra catálogo existente en ABM.</td></tr>
+          <tr><td>3</td><td><code>usuarios</code></td><td><code>seccion_id</code></td><td><code>secciones._id</code></td><td><span class="badge badge-opt">0..1:N</span></td><td>Asignación de división/turno para estudiantes; validado contra <code>Seccion</code>.</td></tr>
+          <tr><td>4</td><td><code>materias</code></td><td><code>seccion_id</code></td><td><code>secciones._id</code></td><td><span class="badge">1:N</span></td><td>Cada materia curricular pertenece a una sección existente.</td></tr>
+          <tr><td>5</td><td><code>materias</code></td><td><code>docente_id</code></td><td><code>usuarios._id</code></td><td><span class="badge">1:N</span></td><td>El titular asignado debe existir como usuario con rol <code>Docente</code>.</td></tr>
+          <tr><td>6</td><td><code>parentescos</code></td><td><code>padre_id</code></td><td><code>usuarios._id</code></td><td><span class="badge">1:N</span></td><td>Un usuario con rol <code>Padre</code> puede tener varios hijos vinculados.</td></tr>
+          <tr><td>7</td><td><code>parentescos</code></td><td><code>alumno_id</code></td><td><code>usuarios._id</code></td><td><span class="badge badge-one">1:1 (unique)</span></td><td>Cada alumno posee un único vínculo único en <code>parentescos</code>.</td></tr>
+          <tr><td>8</td><td><code>registros_academicos</code></td><td><code>alumno_id</code></td><td><code>usuarios._id</code></td><td><span class="badge">1:N</span></td><td>Registra calificaciones (RN-01), inasistencias (RN-02) y sanciones (RN-03) por alumno.</td></tr>
+          <tr><td>9</td><td><code>registros_academicos</code></td><td><code>materia_id</code></td><td><code>materias._id</code></td><td><span class="badge">1:N</span></td><td>Asigna cada registro a una asignatura válida y verifica titularidad docente.</td></tr>
+          <tr><td>10</td><td><code>registros_academicos</code></td><td><code>creadoPor / actualizadoPor / validadoPor / usuarioAutorizo</code></td><td><code>usuarios._id</code></td><td><span class="badge badge-opt">0..1:N</span></td><td>Trazabilidad de autoría, validación directiva y rectificación de notas en trimestre cerrado.</td></tr>
+          <tr><td>11</td><td><code>asistencias</code></td><td><code>persona_id</code></td><td><code>usuarios._id</code></td><td><span class="badge">1:N</span></td><td>Parte diario de presentismo para Alumno, Docente o No Docente.</td></tr>
+          <tr><td>12</td><td><code>asistencias</code></td><td><code>materia_id / seccion_id</code></td><td><code>materias / secciones</code></td><td><span class="badge badge-opt">0..1:N</span></td><td>Contexto opcional de asignatura y división para reportes y preceptoria.</td></tr>
+          <tr><td>13</td><td><code>asistencias_docentes</code></td><td><code>docente_id / revisado_por</code></td><td><code>usuarios._id</code></td><td><span class="badge">1:N</span> / <span class="badge badge-opt">0..1:N</span></td><td>Control de asistencia docente y aprobación/rechazo de licencias.</td></tr>
+          <tr><td>14</td><td><code>registros_docentes</code></td><td><code>docente_id</code></td><td><code>usuarios._id</code></td><td><span class="badge">1:N</span></td><td>Actas administrativas e inasistencias formales de docentes.</td></tr>
+          <tr><td>15</td><td><code>periodos_trimestre</code></td><td><code>actualizadoPor</code></td><td><code>usuarios._id</code></td><td><span class="badge badge-opt">0..1:N</span></td><td>Control de apertura/cierre de trimestres <code>1 | 2 | 3</code> por Dirección/Admin.</td></tr>
+          <tr><td>16</td><td><code>eventos_academicos</code></td><td><code>creador_id</code></td><td><code>usuarios._id</code></td><td><span class="badge badge-opt">0..1:N</span></td><td>Calendario académico con baja lógica (<code>activo</code>).</td></tr>
+          <tr><td>17</td><td><code>notificaciones_academicas</code></td><td><code>destinatario_id / alumno_id</code></td><td><code>usuarios._id</code></td><td><span class="badge">1:N</span></td><td>Alertas automáticas por promedio &lt; 4,00, faltas &ge; 15 (RN-02) y sanciones (RN-03).</td></tr>
+          <tr><td>18</td><td><code>notificaciones_academicas</code></td><td><code>materia_id / sancion_id</code></td><td><code>materias / registros_academicos</code></td><td><span class="badge badge-opt">0..1:N</span></td><td>Referencia a asignatura (promedio bajo) o sanción original enviada al padre.</td></tr>
+          <tr><td>19</td><td><code>solicitudes_baja_logica</code></td><td><code>solicitante_id / revisado_por</code></td><td><code>usuarios._id</code></td><td><span class="badge">1:N</span> / <span class="badge badge-opt">0..1:N</span></td><td><code>No Docente</code> solicita; exclusivamente <code>Director</code> aprueba o rechaza.</td></tr>
+          <tr><td>20</td><td><code>solicitudes_baja_logica</code></td><td><code>objetivo_id</code></td><td><code>usuarios</code> o <code>registros_academicos</code></td><td><span class="badge">1:N (polimórfica)</span></td><td>Resuelta según <code>objetivo_tipo</code>; al aprobarse aplica <code>estado: 'Inactivo'</code>, <code>activo: false</code>, <code>fecha_baja</code>.</td></tr>
+          <tr><td>21</td><td><code>audit_logs</code></td><td><code>actor_id</code> (+ <code>entidad_id</code>)</td><td><code>usuarios._id</code> (+ entidad)</td><td><span class="badge badge-opt">0..1:N</span></td><td>Bitácora inmutable de solo lectura para <code>Director</code> y <code>No Docente</code>.</td></tr>
+          <tr><td>22</td><td><code>audit_logs</code> &larr; <code>audit_counters</code></td><td><code>ticket</code> &larr; <code>_id / seq</code></td><td><code>audit_counters</code></td><td><span class="badge">1:N (secuencia)</span></td><td>Generación atómica correlativa de tickets <code>TKT-AAAA-NNNNNN</code>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const viewport = document.getElementById('viewport');
+    const stage = document.getElementById('stage');
+    const zoomLabel = document.getElementById('zoomLabel');
+    const BASE_W = 2492;
+    let scale = 0.6;
+
+    function applyZoom(next) {
+      scale = Math.min(1.6, Math.max(0.28, next));
+      stage.style.transform = `scale(${scale})`;
+      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function fitToWidth() {
+      const available = Math.max(320, viewport.clientWidth - 28);
+      applyZoom(available / BASE_W);
+    }
+
+    document.getElementById('zoomIn').addEventListener('click', () => applyZoom(scale + 0.12));
+    document.getElementById('zoomOut').addEventListener('click', () => applyZoom(scale - 0.12));
+    document.getElementById('zoom100').addEventListener('click', () => applyZoom(1));
+    document.getElementById('zoomFit').addEventListener('click', fitToWidth);
+
+    viewport.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        applyZoom(scale + (e.deltaY < 0 ? 0.08 : -0.08));
+      }
+    }, { passive: false });
+
+    let dragging = false, startX = 0, startY = 0, scrollLeft = 0, scrollTop = 0;
+    viewport.addEventListener('mousedown', (e) => {
+      dragging = true;
+      startX = e.pageX - viewport.offsetLeft;
+      startY = e.pageY - viewport.offsetTop;
+      scrollLeft = viewport.scrollLeft;
+      scrollTop = viewport.scrollTop;
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    viewport.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      const x = e.pageX - viewport.offsetLeft;
+      const y = e.pageY - viewport.offsetTop;
+      viewport.scrollLeft = scrollLeft - (x - startX);
+      viewport.scrollTop = scrollTop - (y - startY);
+    });
+
+    window.addEventListener('load', fitToWidth);
+  </script>
+</body>
+</html>

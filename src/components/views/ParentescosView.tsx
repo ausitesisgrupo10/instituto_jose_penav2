@@ -167,7 +167,9 @@ export const ParentescosView: React.FC = () => {
                   const alumnoObj = typeof p.alumno_id === 'object' ? p.alumno_id : null;
 
                   const padreTexto = padreObj
-                    ? `${padreObj.apellido}, ${padreObj.nombre} (${padreObj.dni})`
+                    ? padreObj.nombre === 'Tutor/Padre'
+                      ? `${padreObj.nombre} ${padreObj.apellido} (${padreObj.dni})`
+                      : `${padreObj.apellido}, ${padreObj.nombre} (${padreObj.dni})`
                     : 'Padre No Especificado';
 
                   const alumnoTexto = alumnoObj
@@ -222,7 +224,7 @@ export const ParentescosView: React.FC = () => {
               <option value="">Seleccione Padre/Tutor...</option>
               {padres.map((pad) => (
                 <option key={pad._id} value={pad._id}>
-                  {pad.apellido}, {pad.nombre} (DNI: {pad.dni})
+                  {pad.nombre === 'Tutor/Padre' ? `${pad.nombre} ${pad.apellido}` : `${pad.apellido}, ${pad.nombre}`} (DNI: {pad.dni})
                 </option>
               ))}
             </select>

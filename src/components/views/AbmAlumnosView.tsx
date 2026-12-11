@@ -17,7 +17,22 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  Link2,
+  Lock,
 } from 'lucide-react';
+import { IUser } from '../../types.js';
+import { SolicitarBajaModal } from '../SolicitarBajaModal.js';
+import { DIRECTOR_NOTIF_EVENT, SOLICITUD_BAJA_EVENT } from '../DirectorNotificacionesBell.js';
+import { evaluarEstadoPromedio } from '../../utils/estadoPromedio.js';
+import {
+  EvaluacionInasistenciasRN02,
+  evaluarEstadoInasistenciasRN02,
+  evaluarEstadoSancionesRN02,
+  formatearNumeroDecimalAr,
+  sanitizarInputDecimalNumerico,
+  validarCantidadSancionesNumerica,
+} from '../../utils/inasistenciasRn02.js';
+import { EstadoConvivenciaAlumno, ResumenConvivenciaRN03 } from '../../utils/sancionesRn03.js';
 
 interface AlumnoAbmItem {
   _id: string;
@@ -38,7 +53,24 @@ interface AlumnoAbmItem {
   contacto: string;
   promedio_general: number;
   sanciones: number;
+  estado_convivencia?: EstadoConvivenciaAlumno;
+  convivencia_rn03?: ResumenConvivenciaRN03;
+  inasistencias_rn02?: EvaluacionInasistenciasRN02;
   legajo?: string;
+  padre_id?: string;
+  padre_dni?: string;
+  padre_nombre?: string;
+  tipo_vinculo?: string;
+}
+
+interface PadreDisponibleItem {
+  _id: string;
+  dni: string;
+  apellido: string;
+  nombre: string;
+  telefono: string;
+  email: string;
+  estado: 'Activo' | 'Inactivo';
 }
 
 interface AlumnoFormState {
@@ -58,6 +90,9 @@ interface AlumnoFormState {
   contacto: string;
   promedio_general: string;
   sanciones: string;
+  estado_convivencia: EstadoConvivenciaAlumno;
+  padre_dni: string;
+  tipo_vinculo: string;
 }
 
 const FORM_INICIAL: AlumnoFormState = {
@@ -77,12 +112,24 @@ const FORM_INICIAL: AlumnoFormState = {
   contacto: '',
   promedio_general: '0',
   sanciones: '0',
+  estado_convivencia: 'Regular',
+  padre_dni: '',
+  tipo_vinculo: 'Padre',
 };
 
 const REGISTROS_POR_PAGINA = 12;
 
-export const AbmAlumnosView: React.FC = () => {
+interface AbmAlumnosViewProps {
+  usuario?: IUser | null;
+}
+
+export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
+  const esDirector = usuario?.rol === 'Director';
+  const esNoDocente = usuario?.rol === 'No Docente';
+
   const [alumnos, setAlumnos] = useState<AlumnoAbmItem[]>([]);
+  const [padres, setPadres] = useState<PadreDisponibleItem[]>([]);
+  const [pendientesBajaIds, setPendientesBajaIds] = useState<Set<string>>(new Set());
   const [cargando, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
 
@@ -102,36 +149,75 @@ export const AbmAlumnosView: React.FC = () => {
   const [errorForm, setErrorForm] = useState('');
   const [guardando, setGuardando] = useState(false);
 
-  // Modal Confirmación Baja / Eliminación
+  // Modal Confirmación Baja / Eliminación (Exclusivo Director)
   const [confirmarBaja, setConfirmarBaja] = useState<{
     alumno: AlumnoAbmItem;
     modo: 'logica' | 'reactivar' | 'permanente';
   } | null>(null);
   const [procesandoBaja, setProcesandoBaja] = useState(false);
 
-  const cargarAlumnos = useCallback(async () => {
-    setCargando(true);
+  // Modal Solicitud de Baja Lógica (No Docente -> Director)
+  const [solicitudBajaObjetivo, setSolicitudBajaObjetivo] = useState<AlumnoAbmItem | null>(null);
+
+  const cargarPendientesBaja = useCallback(async () => {
+    if (!esDirector && !esNoDocente) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/no-docente/alumnos', {
+      const res = await fetch('/api/solicitudes-baja?estado=Pendiente', {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         const data = await res.json();
+        const ids = new Set<string>(
+          (data.pendientes || [])
+            .filter((s: any) => s.objetivo_tipo === 'Alumno')
+            .map((s: any) => String(s.objetivo_id))
+        );
+        setPendientesBajaIds(ids);
+      }
+    } catch {
+      // Silencioso
+    }
+  }, [esDirector, esNoDocente]);
+
+  const cargarAlumnos = useCallback(async () => {
+    setCargando(true);
+    try {
+      const token = localStorage.getItem('token');
+      const headers = { Authorization: `Bearer ${token}` };
+      const [resAlumnos, resPadres] = await Promise.all([
+        fetch('/api/no-docente/alumnos', { headers }),
+        fetch('/api/no-docente/padres', { headers }),
+      ]);
+      if (resAlumnos.ok) {
+        const data = await resAlumnos.json();
         setAlumnos(data);
       } else {
         setMensaje({ tipo: 'error', texto: 'No se pudo obtener la nómina de alumnos.' });
       }
+      if (resPadres.ok) {
+        const dataPadres = await resPadres.json();
+        setPadres(dataPadres);
+      }
+      await cargarPendientesBaja();
     } catch (err) {
       console.error('Error al cargar alumnos ABM:', err);
       setMensaje({ tipo: 'error', texto: 'Error de conexión con el servidor.' });
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [cargarPendientesBaja]);
 
   useEffect(() => {
     cargarAlumnos();
+  }, [cargarAlumnos]);
+
+  useEffect(() => {
+    const handler = () => {
+      cargarAlumnos();
+    };
+    window.addEventListener(SOLICITUD_BAJA_EVENT, handler);
+    return () => window.removeEventListener(SOLICITUD_BAJA_EVENT, handler);
   }, [cargarAlumnos]);
 
   // Filtrado en memoria
@@ -139,7 +225,7 @@ export const AbmAlumnosView: React.FC = () => {
     const q = busqueda.trim().toLowerCase();
     return alumnos.filter((a) => {
       if (q) {
-        const texto = `${a.nombre} ${a.apellido} ${a.dni} ${a.barrio} ${a.direccion}`.toLowerCase();
+        const texto = `${a.nombre} ${a.apellido} ${a.dni} ${a.barrio} ${a.direccion} ${a.padre_dni || ''} ${a.padre_nombre || ''}`.toLowerCase();
         if (!texto.includes(q)) return false;
       }
       if (filtroCurso !== 'Todos' && String(a.curso) !== filtroCurso) return false;
@@ -168,6 +254,12 @@ export const AbmAlumnosView: React.FC = () => {
     const suma = conNota.reduce((acc, a) => acc + a.promedio_general, 0);
     return (suma / conNota.length).toFixed(2);
   }, [alumnos]);
+
+  const padreMatchPorDni = useMemo(() => {
+    const dniLimpio = form.padre_dni.replace(/\D/g, '').trim();
+    if (!dniLimpio) return null;
+    return padres.find((p) => p.dni === dniLimpio) || null;
+  }, [padres, form.padre_dni]);
 
   // Abrir Modal Alta
   const handleAbrirAlta = () => {
@@ -199,6 +291,10 @@ export const AbmAlumnosView: React.FC = () => {
       contacto: a.contacto || '',
       promedio_general: String(a.promedio_general ?? 0),
       sanciones: String(a.sanciones ?? 0),
+      estado_convivencia:
+        a.estado_convivencia || (a.convivencia_rn03?.esCondicional ? 'Condicional' : 'Regular'),
+      padre_dni: a.padre_dni || '',
+      tipo_vinculo: a.tipo_vinculo || 'Padre',
     });
     setErrorForm('');
     setModalAbierto(true);
@@ -214,6 +310,15 @@ export const AbmAlumnosView: React.FC = () => {
       return;
     }
 
+    const valSanciones = validarCantidadSancionesNumerica(form.sanciones);
+    if (!valSanciones.ok) {
+      setErrorForm(
+        valSanciones.error ||
+          'En el campo Cantidad de Sanciones solamente se permite formato numérico o decimal.'
+      );
+      return;
+    }
+
     setGuardando(true);
     try {
       const token = localStorage.getItem('token');
@@ -222,17 +327,25 @@ export const AbmAlumnosView: React.FC = () => {
         : '/api/no-docente/alumnos';
       const method = modoEdicion ? 'PUT' : 'POST';
 
+      const payload: Record<string, any> = {
+        ...form,
+        padre_dni: form.padre_dni.replace(/\D/g, '').trim(),
+        tipo_vinculo: form.tipo_vinculo,
+        promedio_general: parseFloat(String(form.promedio_general).replace(',', '.')) || 0,
+        sanciones: valSanciones.valor,
+        estado_convivencia: form.estado_convivencia,
+      };
+      if (!esDirector && payload.estado === 'Inactivo') {
+        delete payload.estado;
+      }
+
       const res = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          ...form,
-          promedio_general: parseFloat(form.promedio_general) || 0,
-          sanciones: parseInt(form.sanciones, 10) || 0,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json().catch(() => ({}));
@@ -255,9 +368,9 @@ export const AbmAlumnosView: React.FC = () => {
     }
   };
 
-  // Ejecutar Baja / Reactivación / Eliminación
+  // Ejecutar Baja / Reactivación / Eliminación (Exclusivo Director)
   const handleConfirmarAccionBaja = async () => {
-    if (!confirmarBaja) return;
+    if (!confirmarBaja || !esDirector) return;
     setProcesandoBaja(true);
     try {
       const token = localStorage.getItem('token');
@@ -297,6 +410,7 @@ export const AbmAlumnosView: React.FC = () => {
         });
         setConfirmarBaja(null);
         await cargarAlumnos();
+        window.dispatchEvent(new Event(DIRECTOR_NOTIF_EVENT));
       } else {
         const err = await res.json().catch(() => ({}));
         setMensaje({ tipo: 'error', texto: err.error || 'No se pudo procesar la operación.' });
@@ -317,7 +431,12 @@ export const AbmAlumnosView: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-[#1b2a4a]">ABM de Alumnos</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Gestión integral de altas, modificaciones y bajas de la nómina oficial de estudiantes — Instituto José Peña.
+            Gestión integral de la nómina oficial de estudiantes — Instituto José Peña.{' '}
+            {esDirector
+              ? 'Como Director puede confirmar bajas lógicas, reactivar o eliminar.'
+              : esNoDocente
+              ? 'Puede crear, modificar y solicitar bajas lógicas al Director para su confirmación.'
+              : ''}
           </p>
         </div>
         <button
@@ -371,10 +490,24 @@ export const AbmAlumnosView: React.FC = () => {
           <span className="text-[11px] font-bold uppercase text-rose-600">Dados de Baja</span>
           <p className="text-2xl font-extrabold text-rose-700 mt-1">{totalInactivos}</p>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
-          <span className="text-[11px] font-bold uppercase text-blue-600">Promedio General</span>
-          <p className="text-2xl font-extrabold text-blue-800 mt-1">{promedioInstitucional}</p>
-        </div>
+        {(() => {
+          const promNum = parseFloat(promedioInstitucional);
+          const tieneDatos = alumnos.some((a) => a.promedio_general > 0);
+          const ep = evaluarEstadoPromedio(tieneDatos ? promNum : null);
+          return (
+            <div className={`rounded-xl border p-4 shadow-2xs ${ep.cardClass}`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase text-slate-600">Promedio General</span>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${ep.badgeClass}`}>
+                  {ep.estadoLabel}
+                </span>
+              </div>
+              <p className={`text-2xl font-extrabold mt-1 ${ep.textClass}`}>
+                {ep.valor !== null ? `${ep.notaTextoComa} (${ep.porcentajeTexto})` : 'Sin evaluar'}
+              </p>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Filtros y Tabla */}
@@ -455,7 +588,9 @@ export const AbmAlumnosView: React.FC = () => {
                   <th className="py-3 px-3">Dirección y Barrio</th>
                   <th className="py-3 px-3">Localidad / Prov.</th>
                   <th className="py-3 px-3">Contacto</th>
+                  <th className="py-3 px-3">Padre / Tutor (DNI)</th>
                   <th className="py-3 px-3 text-center">Prom. Gral.</th>
+                  <th className="py-3 px-3 text-center">Inasist. (L=25)</th>
                   <th className="py-3 px-3 text-center">Sanciones</th>
                   <th className="py-3 px-3 text-right">Acciones</th>
                 </tr>
@@ -507,29 +642,67 @@ export const AbmAlumnosView: React.FC = () => {
                     <td className="py-3 px-3 font-mono text-[11px] text-slate-700 whitespace-nowrap">
                       {a.contacto || '-'}
                     </td>
-                    <td className="py-3 px-3 text-center whitespace-nowrap">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded font-bold text-[11px] ${
-                          a.promedio_general >= 7
-                            ? 'bg-blue-50 text-blue-800'
-                            : a.promedio_general > 0
-                            ? 'bg-amber-50 text-amber-800'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {Number(a.promedio_general || 0).toFixed(2)}
-                      </span>
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      {a.padre_dni ? (
+                        <div>
+                          <div className="font-semibold text-slate-800 text-[11px]">{a.padre_nombre}</div>
+                          <div className="font-mono text-[10px] text-blue-700 font-bold">DNI: {a.padre_dni}</div>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-400 italic">Sin asignar</span>
+                      )}
                     </td>
                     <td className="py-3 px-3 text-center whitespace-nowrap">
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded font-bold text-[11px] ${
-                          a.sanciones > 0
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {a.sanciones || 0}
-                      </span>
+                      {(() => {
+                        const ep = evaluarEstadoPromedio(a.promedio_general, {
+                          tratarCeroComoSinEvaluar: true,
+                        });
+                        return (
+                          <span
+                            title={ep.estadoLabel}
+                            className={`inline-block px-2 py-0.5 rounded border font-bold text-[11px] ${ep.badgeClass}`}
+                          >
+                            {ep.valor !== null ? `${ep.notaTextoComa} (${ep.porcentajeTexto})` : 'Sin evaluar'}
+                          </span>
+                        );
+                      })()}
+                    </td>
+                    <td className="py-3 px-3 text-center whitespace-nowrap">
+                      {(() => {
+                        const rn02 = a.inasistencias_rn02 || evaluarEstadoInasistenciasRN02(0);
+                        return (
+                          <span
+                            title={rn02.accionRequerida}
+                            className={`inline-block px-2 py-0.5 rounded border font-bold text-[11px] tabular-nums ${rn02.badgeClass}`}
+                          >
+                            {rn02.acumuladoTexto}/25 · {rn02.label}
+                          </span>
+                        );
+                      })()}
+                    </td>
+                    <td className="py-3 px-3 text-center whitespace-nowrap">
+                      {(() => {
+                        const evSanc = evaluarEstadoSancionesRN02(a.sanciones);
+                        const esCondicional =
+                          a.estado_convivencia === 'Condicional' || Boolean(a.convivencia_rn03?.esCondicional);
+                        return (
+                          <div className="inline-flex flex-col items-center gap-1">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded border font-bold text-[11px] tabular-nums ${evSanc.badgeClass}`}
+                            >
+                              {formatearNumeroDecimalAr(a.sanciones || 0)} · {evSanc.label}
+                            </span>
+                            {esCondicional && (
+                              <span
+                                title="RN-03: Requiere intervención de Gabinete Psicopedagógico y firma del tutor"
+                                className="inline-block px-2 py-0.5 rounded border font-bold text-[10px] bg-[#f8d7da] text-[#842029] border-[#f5c2c7]"
+                              >
+                                Condicional (RN-03)
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
@@ -543,36 +716,57 @@ export const AbmAlumnosView: React.FC = () => {
                           <span>Modificar</span>
                         </button>
 
-                        {a.estado === 'Activo' ? (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmarBaja({ alumno: a, modo: 'logica' })}
-                            title="Dar de baja"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px] border border-amber-200 cursor-pointer"
-                          >
-                            <UserX className="w-3 h-3" />
-                            <span>Baja</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmarBaja({ alumno: a, modo: 'reactivar' })}
-                            title="Reactivar alumno"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] border border-emerald-200 cursor-pointer"
-                          >
-                            <UserCheck className="w-3 h-3" />
-                            <span>Activar</span>
-                          </button>
-                        )}
+                        {esDirector ? (
+                          <>
+                            {a.estado === 'Activo' ? (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmarBaja({ alumno: a, modo: 'logica' })}
+                                title="Dar de baja lógica (Director)"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px] border border-amber-200 cursor-pointer"
+                              >
+                                <UserX className="w-3 h-3" />
+                                <span>Baja</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmarBaja({ alumno: a, modo: 'reactivar' })}
+                                title="Reactivar alumno"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] border border-emerald-200 cursor-pointer"
+                              >
+                                <UserCheck className="w-3 h-3" />
+                                <span>Activar</span>
+                              </button>
+                            )}
 
-                        <button
-                          type="button"
-                          onClick={() => setConfirmarBaja({ alumno: a, modo: 'permanente' })}
-                          title="Eliminar definitivamente"
-                          className="p-1.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmarBaja({ alumno: a, modo: 'permanente' })}
+                              title="Eliminar definitivamente"
+                              className="p-1.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        ) : esNoDocente && a.estado === 'Activo' ? (
+                          pendientesBajaIds.has(a._id) ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 text-amber-800 font-semibold text-[10px] border border-amber-200">
+                              <Lock className="w-3 h-3" />
+                              Baja pendiente
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setSolicitudBajaObjetivo(a)}
+                              title="Solicitar baja lógica al Director"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px] border border-amber-200 cursor-pointer"
+                            >
+                              <UserX className="w-3 h-3" />
+                              <span>Solicitar Baja</span>
+                            </button>
+                          )
+                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -711,16 +905,30 @@ export const AbmAlumnosView: React.FC = () => {
                   <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
                     Estado
                   </label>
-                  <select
-                    value={form.estado}
-                    onChange={(e) =>
-                      setForm({ ...form, estado: e.target.value as 'Activo' | 'Inactivo' })
-                    }
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
-                  >
-                    <option value="Activo">Activo</option>
-                    <option value="Inactivo">Inactivo</option>
-                  </select>
+                  {esDirector ? (
+                    <select
+                      value={form.estado}
+                      onChange={(e) =>
+                        setForm({ ...form, estado: e.target.value as 'Activo' | 'Inactivo' })
+                      }
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                    >
+                      <option value="Activo">Activo</option>
+                      <option value="Inactivo">Inactivo</option>
+                    </select>
+                  ) : (
+                    <div>
+                      <input
+                        type="text"
+                        disabled
+                        value={form.estado}
+                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed"
+                      />
+                      <span className="block text-[10px] text-amber-700 mt-0.5">
+                        Solo el Director confirma bajas lógicas. Use &quot;Solicitar Baja&quot;.
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
@@ -833,8 +1041,8 @@ export const AbmAlumnosView: React.FC = () => {
                 </div>
               </div>
 
-              {/* Sección 5: Contacto, Promedio General y Sanciones */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Sección 5: Contacto, Promedio General, Sanciones y Convivencia RN-03 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
                     Contacto
@@ -863,17 +1071,154 @@ export const AbmAlumnosView: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
-                    Sanciones
+                    Cantidad de Sanciones
                   </label>
                   <input
-                    type="number"
-                    step="1"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     value={form.sanciones}
-                    onChange={(e) => setForm({ ...form, sanciones: e.target.value })}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                    onChange={(e) =>
+                      setForm({ ...form, sanciones: sanitizarInputDecimalNumerico(e.target.value) })
+                    }
+                    placeholder="Ej: 0, 1, 2.5"
+                    className="w-full px-3 py-2 text-xs font-mono tabular-nums rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                   />
+                  <span className="block text-[10px] text-slate-500 mt-0.5">
+                    Solo numérico o decimal (Nivel 1 RN-03 = 0).
+                  </span>
                 </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
+                    Estado de Convivencia (RN-03)
+                  </label>
+                  <select
+                    value={form.estado_convivencia}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        estado_convivencia: e.target.value as EstadoConvivenciaAlumno,
+                      })
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                  >
+                    <option value="Regular">Regular</option>
+                    <option value="Condicional">Condicional</option>
+                  </select>
+                  <span className="block text-[10px] text-slate-500 mt-0.5">
+                    Nivel 3 (Suspensión) pasa a Condicional con Gabinete y firma del tutor.
+                  </span>
+                </div>
+              </div>
+
+              {/* Sección 6: Asociación con Padre / Tutor por DNI (Máximo 1 por alumno) */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Link2 className="w-4 h-4 text-[#1b2a4a]" />
+                  <div>
+                    <h4 className="text-xs font-bold text-[#1b2a4a] uppercase">
+                      Padre / Tutor Asignado (Asociación por DNI)
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Cada alumno puede tener solamente un Padre/Tutor asignado mediante su DNI como identificador principal.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-4">
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      DNI del Padre / Tutor
+                    </label>
+                    <input
+                      type="text"
+                      list="abm-padres-dni-list"
+                      value={form.padre_dni}
+                      onChange={(e) =>
+                        setForm({ ...form, padre_dni: e.target.value.replace(/\D/g, '') })
+                      }
+                      placeholder="Ej: 25123456 (opcional)"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                    />
+                    <datalist id="abm-padres-dni-list">
+                      {padres.map((p) => (
+                        <option key={p._id} value={p.dni}>
+                          {p.nombre === 'Tutor/Padre'
+                            ? `Tutor/Padre ${p.apellido}`
+                            : `${p.apellido}, ${p.nombre}`}
+                        </option>
+                      ))}
+                    </datalist>
+                  </div>
+
+                  <div className="sm:col-span-5">
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      Seleccionar Padre / Tutor
+                    </label>
+                    <select
+                      value={padreMatchPorDni ? padreMatchPorDni.dni : ''}
+                      onChange={(e) => setForm({ ...form, padre_dni: e.target.value })}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                    >
+                      <option value="">-- Sin padre / tutor asignado --</option>
+                      {padres.map((p) => {
+                        const nombreMostrar =
+                          p.nombre === 'Tutor/Padre'
+                            ? `Tutor/Padre ${p.apellido}`
+                            : `${p.apellido}, ${p.nombre}`;
+                        return (
+                          <option key={p._id} value={p.dni}>
+                            DNI {p.dni} — {nombreMostrar}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-3">
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      Vínculo
+                    </label>
+                    <select
+                      value={form.tipo_vinculo}
+                      onChange={(e) => setForm({ ...form, tipo_vinculo: e.target.value })}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                    >
+                      <option value="Padre">Padre</option>
+                      <option value="Madre">Madre</option>
+                      <option value="Tutor Legal">Tutor Legal</option>
+                      <option value="Encargado">Encargado</option>
+                    </select>
+                  </div>
+                </div>
+
+                {form.padre_dni.trim() ? (
+                  padreMatchPorDni ? (
+                    <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-medium flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        Vinculado a:{' '}
+                        <strong>
+                          {padreMatchPorDni.nombre === 'Tutor/Padre'
+                            ? `Tutor/Padre ${padreMatchPorDni.apellido}`
+                            : `${padreMatchPorDni.apellido}, ${padreMatchPorDni.nombre}`}
+                        </strong>{' '}
+                        (DNI <span className="font-mono font-bold">{padreMatchPorDni.dni}</span>)
+                        {padreMatchPorDni.telefono ? ` • Tel: ${padreMatchPorDni.telefono}` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, padre_dni: '' })}
+                        className="text-rose-700 hover:underline font-bold cursor-pointer"
+                      >
+                        Desvincular
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium">
+                      No se encontró un Padre/Tutor registrado con el DNI{' '}
+                      <span className="font-mono font-bold">{form.padre_dni}</span>. Regístrelo primero en ABM Padre/Tutor o seleccione uno de la lista.
+                    </div>
+                  )
+                ) : null}
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
@@ -901,8 +1246,8 @@ export const AbmAlumnosView: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL CONFIRMACIÓN BAJA / ELIMINACIÓN */}
-      {confirmarBaja && (
+      {/* MODAL CONFIRMACIÓN BAJA / ELIMINACIÓN (EXCLUSIVO DIRECTOR) */}
+      {confirmarBaja && esDirector && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
           onClick={() => setConfirmarBaja(null)}
@@ -959,6 +1304,28 @@ export const AbmAlumnosView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* MODAL SOLICITUD DE BAJA LÓGICA (NO DOCENTE -> DIRECTOR) */}
+      <SolicitarBajaModal
+        abierto={Boolean(solicitudBajaObjetivo)}
+        objetivoTipo="Alumno"
+        objetivoId={solicitudBajaObjetivo?._id || ''}
+        objetivoTitulo={
+          solicitudBajaObjetivo
+            ? `${solicitudBajaObjetivo.apellido}, ${solicitudBajaObjetivo.nombre} (DNI ${solicitudBajaObjetivo.dni})`
+            : ''
+        }
+        objetivoDetalle={
+          solicitudBajaObjetivo
+            ? `${solicitudBajaObjetivo.curso_label || ''} ${solicitudBajaObjetivo.division || ''} · Turno ${solicitudBajaObjetivo.turno || '-'}`.trim()
+            : ''
+        }
+        onClose={() => setSolicitudBajaObjetivo(null)}
+        onSuccess={(msg) => {
+          setMensaje({ tipo: 'exito', texto: msg });
+          cargarPendientesBaja();
+        }}
+      />
     </div>
   );
 };

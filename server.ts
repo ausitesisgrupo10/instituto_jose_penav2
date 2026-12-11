@@ -24,8 +24,13 @@ import alumnoRoutes from './src/routes/alumnoRoutes.ts';
 import docenteRoutes from './src/routes/docenteRoutes.ts';
 import noDocenteRoutes from './src/routes/noDocenteRoutes.ts';
 import tutorRoutes from './src/routes/tutorRoutes.ts';
+import mongoose from 'mongoose';
 import eventoAcademicoRoutes from './src/routes/eventoAcademicoRoutes.ts';
 import directorRoutes from './src/routes/directorRoutes.ts';
+import notificacionRoutes from './src/routes/notificacionRoutes.ts';
+import auditoriaRoutes from './src/routes/auditoriaRoutes.ts';
+import solicitudBajaRoutes from './src/routes/solicitudBajaRoutes.ts';
+import { limpiarEventosExpirados } from './src/controllers/eventoAcademicoController.js';
 
 const PORT = 3000;
 const HOST = '0.0.0.0';
@@ -85,6 +90,25 @@ async function iniciarServidor() {
   app.use('/api/materias', materiaRoutes);
   app.use('/api/parentescos', parentescoRoutes);
   app.use('/api/registros', registroRoutes);
+  app.use('/api/registros-academicos', registroRoutes);
+  app.use(
+    '/api/calificaciones',
+    (req, _res, next) => {
+      if (req.method === 'GET' && !req.query.tipo) req.query.tipo = 'nota';
+      if (req.method === 'POST' && req.body && !req.body.tipo) req.body.tipo = 'nota';
+      next();
+    },
+    registroRoutes
+  );
+  app.use(
+    '/api/sanciones',
+    (req, _res, next) => {
+      if (req.method === 'GET' && !req.query.tipo) req.query.tipo = 'sancion';
+      if (req.method === 'POST' && req.body && !req.body.tipo) req.body.tipo = 'sancion';
+      next();
+    },
+    registroRoutes
+  );
   app.use('/api/asistencia-docente', asistenciaDocenteRoutes);
   app.use('/api/reportes', reporteRoutes);
   app.use('/api/alumnos', alumnoRoutes);
@@ -94,6 +118,9 @@ async function iniciarServidor() {
   app.use('/api/eventos-academicos', eventoAcademicoRoutes);
   app.use('/api/calendario', eventoAcademicoRoutes);
   app.use('/api/director', directorRoutes);
+  app.use('/api/notificaciones', notificacionRoutes);
+  app.use('/api/auditoria', auditoriaRoutes);
+  app.use('/api/solicitudes-baja', solicitudBajaRoutes);
 
   // Configuración de Vite / Servidor Estático
   if (process.env.NODE_ENV !== 'production') {
@@ -114,6 +141,13 @@ async function iniciarServidor() {
     console.log(`🚀 Servidor del Instituto José Peña ejecutándose en http://${HOST}:${PORT}`);
     void asegurarConexionBD();
   });
+
+  // Limpieza periódica cada 60 segundos para eliminar eventos 1 hora después de su finalización
+  setInterval(() => {
+    if (mongoose.connection.readyState === 1) {
+      void limpiarEventosExpirados();
+    }
+  }, 60_000);
 }
 
 iniciarServidor().catch((error) => {

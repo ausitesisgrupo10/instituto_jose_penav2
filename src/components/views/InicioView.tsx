@@ -80,17 +80,31 @@ export const InicioView: React.FC<InicioViewProps> = ({ usuario, onNavigate }) =
                 <ArrowRight className="w-3 h-3" />
               </span>
             </li>
-            <li
-              onClick={() => onNavigate('parentescos')}
-              aria-label="Ir a Gestión de Parentescos"
-              className="p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer flex justify-between items-center transition-colors border border-slate-100"
-            >
-              <span className="font-medium text-slate-800">Gestión de Parentescos y Tutores</span>
-              <span className="text-xs bg-[#1d3557] text-white px-2.5 py-1 rounded-md font-semibold flex items-center gap-1">
-                <span>Ingresar</span>
-                <ArrowRight className="w-3 h-3" />
-              </span>
-            </li>
+            {usuario?.rol === 'No Docente' ? (
+              <li
+                onClick={() => onNavigate('asistencias')}
+                aria-label="Ir a Control de Asistencias"
+                className="p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer flex justify-between items-center transition-colors border border-slate-100"
+              >
+                <span className="font-medium text-slate-800">Control de Asistencias Diarias</span>
+                <span className="text-xs bg-[#1d3557] text-white px-2.5 py-1 rounded-md font-semibold flex items-center gap-1">
+                  <span>Ingresar</span>
+                  <ArrowRight className="w-3 h-3" />
+                </span>
+              </li>
+            ) : (
+              <li
+                onClick={() => onNavigate('parentescos')}
+                aria-label="Ir a Gestión de Parentescos"
+                className="p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer flex justify-between items-center transition-colors border border-slate-100"
+              >
+                <span className="font-medium text-slate-800">Gestión de Parentescos y Tutores</span>
+                <span className="text-xs bg-[#1d3557] text-white px-2.5 py-1 rounded-md font-semibold flex items-center gap-1">
+                  <span>Ingresar</span>
+                  <ArrowRight className="w-3 h-3" />
+                </span>
+              </li>
+            )}
             <li
               onClick={() => onNavigate('reportes')}
               aria-label="Ir a Reportes Estadísticos"

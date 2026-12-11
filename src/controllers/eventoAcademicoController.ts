@@ -10,7 +10,102 @@
 
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware.js';
-import { EventoAcademico, IEventoAcademicoDocument } from '../models/EventoAcademico.js';
+import { EventoAcademico, TipoEvento } from '../models/EventoAcademico.js';
+import { validarRangoFechas } from '../utils/dateRangeFilter.js';
+import {
+  IMPORTANCIAS_EVENTO,
+  NIVELES_CON_TODOS,
+  TURNOS_CON_TODOS,
+  validarEnum,
+  validarObjectId,
+  validarTexto,
+} from '../utils/validadoresBackend.js';
+
+export const TIPOS_EVENTO_DIRECTOR: TipoEvento[] = [
+  'Examen',
+  'Coloquio',
+  'Recuperatorio',
+  'Acto',
+  'Dia_Especial',
+  'Pre_Matricula',
+  'Matricula',
+];
+
+export const TIPOS_VENTANA_LIMITADA: TipoEvento[] = [
+  'Examen',
+  'Coloquio',
+  'Recuperatorio',
+  'Pre_Matricula',
+  'Inscripcion',
+  'Matricula',
+];
+
+const NIVELES_VALIDOS = ['Todos', 'Secundario', 'Primario', 'Inicial'] as const;
+const TURNOS_VALIDOS = ['Todos', 'Mañana', 'Tarde', 'Noche'] as const;
+const IMPORTANCIAS_VALIDAS = ['Alta', 'Media', 'Informativa'] as const;
+
+function escapeRegex(texto: string): string {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function formatearFechaLocal(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function esFechaIsoValida(fechaStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) return false;
+  const [y, m, d] = fechaStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function esHoraValida(horaStr: string): boolean {
+  return /^([01]\d|2[0-3]):([0-5]\d)$/.test(horaStr);
+}
+
+function construirFechaHoraLocal(fechaStr: string, horaStr: string): Date {
+  const [y, m, d] = fechaStr.split('-').map(Number);
+  const [hh, mm] = horaStr.split(':').map(Number);
+  return new Date(y, m - 1, d, hh, mm, 0, 0);
+}
+
+function calcularFechaMaximaUnMes(base: Date = new Date()): string {
+  const year = base.getFullYear();
+  const month = base.getMonth() + 1;
+  const day = base.getDate();
+  const targetYear = month > 11 ? year + 1 : year;
+  const targetMonth = month % 12;
+  const ultimoDiaMesObjetivo = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const clampedDay = Math.min(day, ultimoDiaMesObjetivo);
+  return formatearFechaLocal(new Date(targetYear, targetMonth, clampedDay));
+}
+
+function eventoSuperponeRango(
+  evInicio: string,
+  evFin: string,
+  filtroDesde: string,
+  filtroHasta: string
+): boolean {
+  if (filtroDesde && evFin < filtroDesde) return false;
+  if (filtroHasta && evInicio > filtroHasta) return false;
+  return true;
+}
+
+export async function limpiarEventosExpirados(): Promise<number> {
+  try {
+    const ahora = new Date();
+    const resultado = await EventoAcademico.deleteMany({
+      expiraEn: { $ne: null, $lte: ahora },
+    });
+    return resultado.deletedCount || 0;
+  } catch (error) {
+    console.error('Error al limpiar eventos académicos expirados:', error);
+    return 0;
+  }
+}
 
 /**
  * Semilla de eventos oficiales para el ciclo lectivo 2026 del Instituto José Peña.
@@ -454,47 +549,299 @@ async function asegurarEventosSemilla(): Promise<void> {
 }
 
 /**
+ * Valida y construye el payload normalizado para crear/actualizar eventos del Director.
+ */
+function validarYConstruirEventoDirector(
+  body: Record<string, unknown>,
+  eventoExistente?: {
+    tipo: TipoEvento;
+    fechaDesde?: string;
+    fecha?: string;
+    fechaHasta?: string;
+    fechaFin?: string | null;
+    expiraEn?: Date | null;
+  } | null
+): {
+  error?: string;
+  datos?: {
+    titulo: string;
+    descripcion: string;
+    tipo: TipoEvento;
+    fecha: string;
+    fechaFin: string;
+    fechaDesde: string;
+    fechaHasta: string;
+    hora: string;
+    horaDesde: string;
+    horaHasta: string;
+    expiraEn: Date | null;
+    lugar: string;
+    nivel: (typeof NIVELES_VALIDOS)[number];
+    curso_nombre: string;
+    seccion_nombre: string;
+    materia_nombre: string;
+    turno: (typeof TURNOS_VALIDOS)[number];
+    responsable: string;
+    importancia: (typeof IMPORTANCIAS_VALIDAS)[number];
+  };
+} {
+  const titulo = typeof body.titulo === 'string' ? body.titulo.trim() : '';
+  const descripcion = typeof body.descripcion === 'string' ? body.descripcion.trim() : '';
+  const tipoRaw = typeof body.tipo === 'string' ? body.tipo.trim() : '';
+  const fechaDesdeRaw =
+    typeof body.fechaDesde === 'string' && body.fechaDesde.trim()
+      ? body.fechaDesde.trim()
+      : typeof body.fecha === 'string'
+      ? body.fecha.trim()
+      : '';
+  const fechaHastaRaw =
+    typeof body.fechaHasta === 'string' && body.fechaHasta.trim()
+      ? body.fechaHasta.trim()
+      : typeof body.fechaFin === 'string' && body.fechaFin.trim()
+      ? body.fechaFin.trim()
+      : fechaDesdeRaw;
+  const horaDesdeRaw = typeof body.horaDesde === 'string' ? body.horaDesde.trim() : '';
+  const horaHastaRaw = typeof body.horaHasta === 'string' ? body.horaHasta.trim() : '';
+
+  if (!titulo || !tipoRaw || !fechaDesdeRaw || !fechaHastaRaw || !horaDesdeRaw || !horaHastaRaw) {
+    return {
+      error:
+        'Título, tipo de evento, Fecha Desde, Fecha Hasta, Hora Desde y Hora Hasta son obligatorios.',
+    };
+  }
+
+  const esTipoPermitido =
+    TIPOS_EVENTO_DIRECTOR.includes(tipoRaw as TipoEvento) ||
+    Boolean(eventoExistente && eventoExistente.tipo === tipoRaw);
+
+  if (!esTipoPermitido) {
+    return {
+      error:
+        'Tipo de evento no permitido. Solo se permiten: Fechas de exámenes, Coloquios, Recuperatorios, Fechas de actos, Días especiales, Pre-matrícula y Matrícula.',
+    };
+  }
+  const tipo = tipoRaw as TipoEvento;
+
+  if (!esFechaIsoValida(fechaDesdeRaw) || !esFechaIsoValida(fechaHastaRaw)) {
+    return { error: 'Formato de fecha inválido. Use el formato AAAA-MM-DD.' };
+  }
+
+  const errorRangoFechas = validarRangoFechas(fechaDesdeRaw, fechaHastaRaw);
+  if (errorRangoFechas) {
+    return { error: errorRangoFechas };
+  }
+
+  if (!esHoraValida(horaDesdeRaw) || !esHoraValida(horaHastaRaw)) {
+    return { error: 'Formato de horario inválido. Use el formato HH:mm (24 horas).' };
+  }
+
+  if (fechaDesdeRaw === fechaHastaRaw && horaDesdeRaw >= horaHastaRaw) {
+    return {
+      error: 'La "Hora Desde" debe ser menor que la "Hora Hasta" cuando el evento ocurre en el mismo día.',
+    };
+  }
+
+  let expiraEn: Date | null = null;
+  if (TIPOS_VENTANA_LIMITADA.includes(tipo)) {
+    const ahora = new Date();
+    const hoyStr = formatearFechaLocal(ahora);
+    const maxFechaStr = calcularFechaMaximaUnMes(ahora);
+    const finEvento = construirFechaHoraLocal(fechaHastaRaw, horaHastaRaw);
+    const fechaExpiracion = new Date(finEvento.getTime() + 60 * 60 * 1000);
+
+    const esSemillaHistoricaSinExpiracion =
+      Boolean(eventoExistente) &&
+      !eventoExistente?.expiraEn &&
+      fechaDesdeRaw === (eventoExistente?.fechaDesde || eventoExistente?.fecha) &&
+      fechaHastaRaw === (eventoExistente?.fechaHasta || eventoExistente?.fechaFin || eventoExistente?.fecha);
+
+    if (!esSemillaHistoricaSinExpiracion) {
+      if (fechaHastaRaw < hoyStr || fechaExpiracion.getTime() <= ahora.getTime()) {
+        return {
+          error:
+            'No se puede cargar un evento cuya fecha y hora de finalización ya superaron el margen permitido (1 hora posterior).',
+        };
+      }
+
+      if (fechaDesdeRaw > maxFechaStr || fechaHastaRaw > maxFechaStr) {
+        return {
+          error: `Los eventos de Exámenes, Coloquios, Recuperatorios, Pre-Matrícula y Matrícula solo pueden cargarse hasta un mes antes (máximo hasta el ${maxFechaStr}).`,
+        };
+      }
+
+      expiraEn = fechaExpiracion;
+    }
+  }
+
+  const vTitulo = validarTexto(titulo, 'título', { obligatorio: true, minLen: 2, maxLen: 200 });
+  if (!vTitulo.ok) return { error: vTitulo.error };
+  const vDesc = validarTexto(descripcion, 'descripción', { maxLen: 1500, defaultValor: '' });
+  if (!vDesc.ok) return { error: vDesc.error };
+
+  const vNivel = validarEnum(body.nivel, NIVELES_CON_TODOS, 'nivel', {
+    obligatorio: false,
+    defaultValor: 'Todos',
+  });
+  if (!vNivel.ok) return { error: vNivel.error };
+  const nivel = vNivel.value!;
+
+  const vImportancia = validarEnum(body.importancia, IMPORTANCIAS_EVENTO, 'importancia', {
+    obligatorio: false,
+    defaultValor: 'Media',
+  });
+  if (!vImportancia.ok) return { error: vImportancia.error };
+  const importancia = vImportancia.value!;
+
+  const vTurno = validarEnum(body.turno, TURNOS_CON_TODOS, 'turno', {
+    obligatorio: false,
+    defaultValor: 'Todos',
+  });
+  if (!vTurno.ok) return { error: vTurno.error };
+  const turno = vTurno.value!;
+
+  const vLugar = validarTexto(body.lugar, 'lugar', {
+    maxLen: 200,
+    defaultValor: 'Sede Institucional',
+  });
+  if (!vLugar.ok) return { error: vLugar.error };
+  const lugar = vLugar.value || 'Sede Institucional';
+
+  const vCursoNom = validarTexto(body.curso_nombre, 'curso', {
+    maxLen: 100,
+    defaultValor: 'Todos',
+  });
+  if (!vCursoNom.ok) return { error: vCursoNom.error };
+  const curso_nombre = vCursoNom.value || 'Todos';
+  if (/sala\s*(de\s*)?5/i.test(curso_nombre)) {
+    return { error: 'El curso seleccionado no se encuentra habilitado en el calendario institucional.' };
+  }
+
+  const vSeccionNom = validarTexto(body.seccion_nombre, 'sección', {
+    maxLen: 100,
+    defaultValor: 'Todas',
+  });
+  if (!vSeccionNom.ok) return { error: vSeccionNom.error };
+  const seccion_nombre = vSeccionNom.value || 'Todas';
+
+  const vMateriaNom = validarTexto(body.materia_nombre, 'materia', {
+    maxLen: 120,
+    defaultValor: 'Todos',
+  });
+  if (!vMateriaNom.ok) return { error: vMateriaNom.error };
+  const materia_nombre = vMateriaNom.value || 'Todos';
+
+  const vResp = validarTexto(body.responsable, 'responsable', {
+    maxLen: 120,
+    defaultValor: 'Dirección Institucional',
+  });
+  if (!vResp.ok) return { error: vResp.error };
+  const responsable = vResp.value || 'Dirección Institucional';
+
+  return {
+    datos: {
+      titulo: vTitulo.value!,
+      descripcion: vDesc.value || '',
+      tipo,
+      fecha: fechaDesdeRaw,
+      fechaFin: fechaHastaRaw,
+      fechaDesde: fechaDesdeRaw,
+      fechaHasta: fechaHastaRaw,
+      hora: `${horaDesdeRaw} - ${horaHastaRaw} hs`,
+      horaDesde: horaDesdeRaw,
+      horaHasta: horaHastaRaw,
+      expiraEn,
+      lugar,
+      nivel,
+      curso_nombre,
+      seccion_nombre,
+      materia_nombre,
+      turno,
+      responsable,
+      importancia,
+    },
+  };
+}
+
+/**
  * @función listarEventosAcademicos
- * @descripción Obtiene la lista de eventos filtrables por tipo, nivel, mes y año.
+ * @descripción Obtiene la lista de eventos filtrables por tipo, nivel, mes, año y rango de fechas.
  */
 export async function listarEventosAcademicos(req: AuthRequest, res: Response): Promise<void> {
   try {
     await asegurarEventosSemilla();
+    await limpiarEventosExpirados();
 
-    const { tipo, nivel, mes, anio, buscar } = req.query;
+    const tipo = typeof req.query.tipo === 'string' ? req.query.tipo.trim() : '';
+    const nivel = typeof req.query.nivel === 'string' ? req.query.nivel.trim() : '';
+    const mes = typeof req.query.mes === 'string' ? req.query.mes.trim() : '';
+    const anio = typeof req.query.anio === 'string' ? req.query.anio.trim() : '';
+    const buscar = typeof req.query.buscar === 'string' ? req.query.buscar.trim() : '';
+    const fechaDesdeStr =
+      typeof req.query.fechaDesde === 'string' ? req.query.fechaDesde.trim() : '';
+    const fechaHastaStr =
+      typeof req.query.fechaHasta === 'string' ? req.query.fechaHasta.trim() : '';
 
-    const filtro: any = { activo: true };
+    const errorFechas = validarRangoFechas(fechaDesdeStr, fechaHastaStr);
+    if (errorFechas) {
+      res.status(400).json({ error: errorFechas });
+      return;
+    }
+
+    const condicionesAnd: Record<string, unknown>[] = [{ activo: true }];
 
     if (tipo && tipo !== 'Todos') {
-      filtro.tipo = tipo;
+      condicionesAnd.push({ tipo });
     }
 
     if (nivel && nivel !== 'Todos') {
-      filtro.$or = [{ nivel: nivel }, { nivel: 'Todos' }];
+      condicionesAnd.push({ $or: [{ nivel }, { nivel: 'Todos' }] });
     }
 
-    if (buscar && typeof buscar === 'string' && buscar.trim() !== '') {
-      const regex = new RegExp(buscar.trim(), 'i');
-      filtro.$or = [
-        { titulo: regex },
-        { descripcion: regex },
-        { lugar: regex },
-        { materia_nombre: regex },
-        { curso_nombre: regex },
-      ];
+    if (buscar) {
+      const regex = new RegExp(escapeRegex(buscar), 'i');
+      condicionesAnd.push({
+        $or: [
+          { titulo: regex },
+          { descripcion: regex },
+          { lugar: regex },
+          { materia_nombre: regex },
+          { curso_nombre: regex },
+          { turno: regex },
+        ],
+      });
     }
 
+    const filtro = condicionesAnd.length === 1 ? condicionesAnd[0] : { $and: condicionesAnd };
     let eventos = await EventoAcademico.find(filtro).sort({ fecha: 1 }).lean();
 
-    // Filtro adicional por año o mes si se especifican
     if (anio) {
-      eventos = eventos.filter((e) => e.fecha.startsWith(String(anio)));
+      eventos = eventos.filter((e) => {
+        const inicio = e.fechaDesde || e.fecha;
+        const fin = e.fechaHasta || e.fechaFin || inicio;
+        return inicio.startsWith(anio) || fin.startsWith(anio);
+      });
     }
 
     if (mes && anio) {
-      const mesStr = String(mes).padStart(2, '0');
+      const mesStr = mes.padStart(2, '0');
       const prefijo = `${anio}-${mesStr}`;
-      eventos = eventos.filter((e) => e.fecha.startsWith(prefijo));
+      eventos = eventos.filter((e) => {
+        const inicio = e.fechaDesde || e.fecha;
+        const fin = e.fechaHasta || e.fechaFin || inicio;
+        return (
+          inicio.startsWith(prefijo) ||
+          fin.startsWith(prefijo) ||
+          (inicio <= `${prefijo}-01` && fin >= `${prefijo}-01`)
+        );
+      });
+    }
+
+    if (fechaDesdeStr || fechaHastaStr) {
+      eventos = eventos.filter((e) => {
+        const inicio = e.fechaDesde || e.fecha;
+        const fin = e.fechaHasta || e.fechaFin || inicio;
+        return eventoSuperponeRango(inicio, fin, fechaDesdeStr, fechaHastaStr);
+      });
     }
 
     res.json({
@@ -514,20 +861,22 @@ export async function listarEventosAcademicos(req: AuthRequest, res: Response): 
 export async function obtenerProximosEventos(req: AuthRequest, res: Response): Promise<void> {
   try {
     await asegurarEventosSemilla();
+    await limpiarEventosExpirados();
 
-    const limite = parseInt(req.query.limite as string) || 8;
-    const fechaRef = (req.query.fecha as string) || new Date().toISOString().slice(0, 10);
+    const limite = parseInt(req.query.limite as string, 10) || 8;
+    const fechaRef =
+      typeof req.query.fecha === 'string' && esFechaIsoValida(req.query.fecha)
+        ? req.query.fecha
+        : formatearFechaLocal(new Date());
 
-    // Eventos futuros o del día de hoy
     let proximos = await EventoAcademico.find({
       activo: true,
-      fecha: { $gte: fechaRef },
+      $or: [{ fechaHasta: { $gte: fechaRef } }, { fechaFin: { $gte: fechaRef } }, { fecha: { $gte: fechaRef } }],
     })
       .sort({ fecha: 1 })
       .limit(limite)
       .lean();
 
-    // Si no hay suficientes futuros (por ejemplo si la fecha supera 2026), traemos los últimos o los más relevantes
     if (proximos.length < 3) {
       proximos = await EventoAcademico.find({ activo: true })
         .sort({ fecha: -1 })
@@ -545,45 +894,36 @@ export async function obtenerProximosEventos(req: AuthRequest, res: Response): P
 
 /**
  * @función crearEventoAcademico
- * @descripción Crea un nuevo hito o evento en el calendario (Permitido para Admin y Docente).
+ * @descripción Crea un nuevo evento en el calendario (Exclusivo para Director).
  */
 export async function crearEventoAcademico(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const {
-      titulo,
-      descripcion,
-      tipo,
-      fecha,
-      fechaFin,
-      hora,
-      lugar,
-      nivel,
-      curso_nombre,
-      seccion_nombre,
-      materia_nombre,
-      responsable,
-      importancia,
-    } = req.body;
-
-    if (!titulo || !fecha || !tipo) {
-      res.status(400).json({ error: 'Título, tipo y fecha son obligatorios.' });
+    if (req.usuario?.rol !== 'Director') {
+      res.status(403).json({
+        error: 'Acceso denegado. Solo el Director puede agregar eventos al calendario.',
+      });
       return;
     }
 
+    const validacion = validarYConstruirEventoDirector(
+      (req.body || {}) as Record<string, unknown>
+    );
+    if (validacion.error || !validacion.datos) {
+      res.status(400).json({ error: validacion.error || 'Datos de evento inválidos.' });
+      return;
+    }
+
+    const datos = validacion.datos;
+    const responsableFinal =
+      typeof req.body?.responsable === 'string' && req.body.responsable.trim()
+        ? req.body.responsable.trim()
+        : req.usuario
+        ? `${req.usuario.nombre} ${req.usuario.apellido}`
+        : datos.responsable;
+
     const nuevoEvento = new EventoAcademico({
-      titulo,
-      descripcion: descripcion || '',
-      tipo,
-      fecha,
-      fechaFin: fechaFin || null,
-      hora: hora || 'Horario Escolar',
-      lugar: lugar || 'Sede Institucional',
-      nivel: nivel || 'Todos',
-      curso_nombre: curso_nombre || 'Todos',
-      seccion_nombre: seccion_nombre || 'Todas',
-      materia_nombre: materia_nombre || '',
-      responsable: responsable || (req.usuario ? `${req.usuario.nombre} ${req.usuario.apellido}` : 'Equipo Docente'),
-      importancia: importancia || 'Media',
+      ...datos,
+      responsable: responsableFinal,
       creador_id: req.usuario?._id,
       activo: true,
     });
@@ -598,12 +938,43 @@ export async function crearEventoAcademico(req: AuthRequest, res: Response): Pro
 
 /**
  * @función actualizarEventoAcademico
- * @descripción Actualiza un evento existente en el calendario.
+ * @descripción Actualiza un evento existente en el calendario (Exclusivo para Director).
  */
 export async function actualizarEventoAcademico(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const { id } = req.params;
-    const eventoActualizado = await EventoAcademico.findByIdAndUpdate(id, req.body, { new: true });
+    if (req.usuario?.rol !== 'Director') {
+      res.status(403).json({
+        error: 'Acceso denegado. Solo el Director puede modificar eventos del calendario.',
+      });
+      return;
+    }
+
+    const vId = validarObjectId(req.params.id, 'ID del evento');
+    if (!vId.ok) {
+      res.status(400).json({ error: vId.error });
+      return;
+    }
+
+    const eventoExistente = await EventoAcademico.findById(vId.value);
+    if (!eventoExistente) {
+      res.status(404).json({ error: 'Evento no encontrado.' });
+      return;
+    }
+
+    const validacion = validarYConstruirEventoDirector(
+      (req.body || {}) as Record<string, unknown>,
+      eventoExistente
+    );
+    if (validacion.error || !validacion.datos) {
+      res.status(400).json({ error: validacion.error || 'Datos de evento inválidos.' });
+      return;
+    }
+
+    const eventoActualizado = await EventoAcademico.findByIdAndUpdate(
+      vId.value,
+      { $set: validacion.datos },
+      { new: true, runValidators: true }
+    );
 
     if (!eventoActualizado) {
       res.status(404).json({ error: 'Evento no encontrado.' });
@@ -619,12 +990,24 @@ export async function actualizarEventoAcademico(req: AuthRequest, res: Response)
 
 /**
  * @función eliminarEventoAcademico
- * @descripción Elimina o desactiva un evento del calendario.
+ * @descripción Elimina un evento del calendario (Exclusivo para Director).
  */
 export async function eliminarEventoAcademico(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const { id } = req.params;
-    const evento = await EventoAcademico.findByIdAndDelete(id);
+    if (req.usuario?.rol !== 'Director') {
+      res.status(403).json({
+        error: 'Acceso denegado. Solo el Director puede eliminar eventos del calendario.',
+      });
+      return;
+    }
+
+    const vId = validarObjectId(req.params.id, 'ID del evento');
+    if (!vId.ok) {
+      res.status(400).json({ error: vId.error });
+      return;
+    }
+
+    const evento = await EventoAcademico.findByIdAndDelete(vId.value);
 
     if (!evento) {
       res.status(404).json({ error: 'Evento no encontrado.' });
@@ -640,10 +1023,17 @@ export async function eliminarEventoAcademico(req: AuthRequest, res: Response): 
 
 /**
  * @función restablecerEventosDefault
- * @descripción Restablece los eventos oficiales del calendario para 2026.
+ * @descripción Restablece los eventos oficiales del calendario para 2026 (Exclusivo para Director).
  */
 export async function restablecerEventosDefault(req: AuthRequest, res: Response): Promise<void> {
   try {
+    if (req.usuario?.rol !== 'Director') {
+      res.status(403).json({
+        error: 'Acceso denegado. Solo el Director puede restablecer el calendario.',
+      });
+      return;
+    }
+
     await EventoAcademico.deleteMany({});
     await EventoAcademico.insertMany(EVENTOS_SEMILLA_2026);
     res.json({

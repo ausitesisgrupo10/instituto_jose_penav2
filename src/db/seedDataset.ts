@@ -47,14 +47,21 @@ export const rawDataset = {
     { nombre: 'Diego', apellido: 'Acosta', dni: '33456789', rol: 'No Docente', estado: 'Activo', seccion: null, turno: null, password: 'NoDoc123!' },
     { nombre: 'Valeria', apellido: 'Medina', dni: '34567890', rol: 'No Docente', estado: 'Activo', seccion: null, turno: null, password: 'NoDoc123!' },
     { nombre: 'Ricardo', apellido: 'Castro', dni: '35678901', rol: 'No Docente', estado: 'Activo', seccion: null, turno: null, password: 'NoDoc123!' },
+    { nombre: 'Marcos', apellido: 'Peralta', dni: '38456456', rol: 'No Docente', estado: 'Activo', seccion: null, turno: null, password: 'NoDoc456!' },
+    { nombre: 'Carla', apellido: 'Vázquez', dni: '38789789', rol: 'No Docente', estado: 'Activo', seccion: null, turno: null, password: 'NoDoc789!' },
+
+    { nombre: 'Federico', apellido: 'Morales', dni: '37456456', rol: 'Docente', estado: 'Activo', seccion: null, turno: null, password: 'Doc456!' },
+    { nombre: 'Gabriela', apellido: 'Navarro', dni: '37789789', rol: 'Docente', estado: 'Activo', seccion: null, turno: null, password: 'Doc789!' },
 
     { nombre: 'Tomas', apellido: 'Estudiante', dni: '48123456', rol: 'Alumno', estado: 'Activo', seccion: 'División A (1° Año - Secundario)', turno: 'Mañana', password: 'Alumno123!' },
     { nombre: 'Sofía', apellido: 'Herrera', dni: '48234567', rol: 'Alumno', estado: 'Activo', seccion: 'División A (1° Año - Secundario)', turno: 'Mañana', password: 'Alumno123!' },
     { nombre: 'Mateo', apellido: 'Giménez', dni: '47345678', rol: 'Alumno', estado: 'Activo', seccion: 'División B (2° Año - Secundario)', turno: 'Tarde', password: 'Alumno123!' },
     { nombre: 'Valentina', apellido: 'Ríos', dni: '47456789', rol: 'Alumno', estado: 'Activo', seccion: 'División B (2° Año - Secundario)', turno: 'Tarde', password: 'Alumno123!' },
     { nombre: 'Joaquín', apellido: 'Mendoza', dni: '46567890', rol: 'Alumno', estado: 'Activo', seccion: 'División A (3° Año - Secundario)', turno: 'Mañana', password: 'Alumno123!' },
+    { nombre: 'Lucas', apellido: 'Pereyra', dni: '48456456', rol: 'Alumno', estado: 'Activo', seccion: 'División A (1° Año - Secundario)', turno: 'Mañana', password: 'Alumno456!' },
+    { nombre: 'Camila', apellido: 'Suárez', dni: '48789789', rol: 'Alumno', estado: 'Activo', seccion: 'División B (2° Año - Secundario)', turno: 'Tarde', password: 'Alumno789!' },
 
-    { nombre: 'Guillermo', apellido: 'Estudiante', dni: '25123456', rol: 'Padre / Tutor', estado: 'Activo', seccion: null, turno: null, password: 'Tutor123!' },
+    { nombre: 'Tutor/Padre', apellido: 'Jorge', dni: '25123456', rol: 'Padre / Tutor', estado: 'Activo', seccion: null, turno: null, password: 'Tutor123!' },
     { nombre: 'Claudia', apellido: 'Herrera', dni: '26234567', rol: 'Padre / Tutor', estado: 'Activo', seccion: null, turno: null, password: 'Tutor123!' },
     { nombre: 'Esteban', apellido: 'Giménez', dni: '27345678', rol: 'Padre / Tutor', estado: 'Activo', seccion: null, turno: null, password: 'Tutor123!' },
     { nombre: 'Mónica', apellido: 'Ríos', dni: '28456789', rol: 'Padre / Tutor', estado: 'Activo', seccion: null, turno: null, password: 'Tutor123!' },
@@ -94,7 +101,7 @@ export const rawDataset = {
     { nombre: 'Ciencias Naturales', seccion: 'Sección Única (4° Grado - Primario)', docente: 'Romero, Elena (DNI: 36890123)', url_programa: 'https://josepena.edu.ar/programas/cnaturales_4.pdf' }
   ],
   parentescos: [
-    { tutor: 'Estudiante, Guillermo (DNI: 25123456)', alumno: 'Estudiante, Tomas (DNI: 48123456)', vinculo: 'Padre' },
+    { tutor: 'Tutor/Padre Jorge (DNI: 25123456)', alumno: 'Estudiante, Tomas (DNI: 48123456)', vinculo: 'Padre' },
     { tutor: 'Herrera, Claudia (DNI: 26234567)', alumno: 'Herrera, Sofía (DNI: 48234567)', vinculo: 'Madre' },
     { tutor: 'Giménez, Esteban (DNI: 27345678)', alumno: 'Giménez, Mateo (DNI: 47345678)', vinculo: 'Padre' },
     { tutor: 'Ríos, Mónica (DNI: 28456789)', alumno: 'Ríos, Valentina (DNI: 47456789)', vinculo: 'Madre' },
@@ -451,8 +458,18 @@ export async function sembrarDatasetCompleto(opciones: OpcionesSeeding = {}): Pr
       if (rolNormalizado === 'Alumno') permisos.push('CONSULTA_PROPIA');
       if (rolNormalizado === 'Padre') permisos.push('CONSULTA_HIJOS');
 
+      const nombreEmail = u.nombre
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '');
+      const apellidoEmail = u.apellido
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '');
       const perfilMetadata: Record<string, any> = {
-        email: `${u.nombre.toLowerCase()}.${u.apellido.toLowerCase().replace(/[^a-z0-9]/g, '')}@josepena.edu.ar`,
+        email: `${nombreEmail}.${apellidoEmail}@josepena.edu.ar`,
         dni: u.dni,
       };
 
@@ -597,7 +614,7 @@ export async function sembrarDatasetCompleto(opciones: OpcionesSeeding = {}): Pr
           perfil_metadata: perfilMetadata,
           curso_id: cursoId,
           seccion_id: seccionId,
-          turno: turnoFinal,
+          turno: (turnoFinal || undefined) as 'Mañana' | 'Tarde' | 'Noche' | undefined,
           passwordHash,
           estado: u.estado as 'Activo' | 'Inactivo',
         });
@@ -855,4 +872,106 @@ export async function sembrarDatasetCompleto(opciones: OpcionesSeeding = {}): Pr
   }
 
   console.log('🎉 Seeding del Instituto José Peña finalizado con éxito.');
+}
+
+const USUARIOS_ADICIONALES_SOLICITADOS = [
+  { nombre: 'Marcos', apellido: 'Peralta', dni: '38456456', rol: 'No Docente' as const, turno: 'Mañana' as const, password: 'NoDoc456!' },
+  { nombre: 'Carla', apellido: 'Vázquez', dni: '38789789', rol: 'No Docente' as const, turno: 'Tarde' as const, password: 'NoDoc789!' },
+  { nombre: 'Federico', apellido: 'Morales', dni: '37456456', rol: 'Docente' as const, turno: 'Mañana' as const, password: 'Doc456!' },
+  { nombre: 'Gabriela', apellido: 'Navarro', dni: '37789789', rol: 'Docente' as const, turno: 'Tarde' as const, password: 'Doc789!' },
+  { nombre: 'Lucas', apellido: 'Pereyra', dni: '48456456', rol: 'Alumno' as const, cursoNombre: '1° Año', divisionNombre: 'División A', turno: 'Mañana' as const, password: 'Alumno456!' },
+  { nombre: 'Camila', apellido: 'Suárez', dni: '48789789', rol: 'Alumno' as const, cursoNombre: '2° Año', divisionNombre: 'División B', turno: 'Tarde' as const, password: 'Alumno789!' },
+];
+
+export async function asegurarUsuariosBaseAdicionales(): Promise<void> {
+  const cursos = await Curso.find({}).lean();
+  const secciones = await Seccion.find({}).lean();
+
+  for (const item of USUARIOS_ADICIONALES_SOLICITADOS) {
+    const yaExiste = await User.findOne({ dni: item.dni }).select('_id');
+    if (yaExiste) continue;
+
+    const passwordHash = await bcrypt.hash(item.password, 10);
+    const nombreEmail = item.nombre
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '');
+    const apellidoEmail = item.apellido
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '');
+
+    let cursoId: any = null;
+    let seccionId: any = null;
+    const permisos: string[] = [];
+    const perfilMetadata: Record<string, any> = {
+      email: `${nombreEmail}.${apellidoEmail}@josepena.edu.ar`,
+      dni: item.dni,
+      turno: item.turno,
+    };
+
+    if (item.rol === 'No Docente') {
+      permisos.push('ASISTENCIA', 'SANCIONES', 'PROGRAMAS');
+      perfilMetadata.legajo = `NOD-${item.dni.slice(-4)}`;
+      perfilMetadata.cargo = 'Secretaría';
+      perfilMetadata.area_usuario = 'Secretaría';
+      perfilMetadata.cargo_sector = 'Secretaría General';
+      perfilMetadata.telefono = '351-400-0000';
+      perfilMetadata.celular = '351-400-0000';
+      perfilMetadata.direccion = 'Av. Colón 500';
+      perfilMetadata.ciudad = 'Córdoba';
+      perfilMetadata.localidad = 'Córdoba';
+      perfilMetadata.fecha_inicio = '2024-03-01';
+    } else if (item.rol === 'Docente') {
+      permisos.push('REGISTRAR_NOTAS', 'VER_ALUMNOS');
+      perfilMetadata.legajo = `DOC-${item.dni.slice(-4)}`;
+      perfilMetadata.cargo = 'Docente';
+      perfilMetadata.titulo = 'Profesor de Nivel Secundario';
+      perfilMetadata.categoria = 'Titular';
+      perfilMetadata.telefono = '351-400-0000';
+      perfilMetadata.celular = '351-400-0000';
+      perfilMetadata.direccion = 'Av. Colón 500';
+      perfilMetadata.ciudad = 'Córdoba';
+      perfilMetadata.localidad = 'Córdoba';
+      perfilMetadata.fecha_inicio = '2024-03-01';
+    } else if (item.rol === 'Alumno') {
+      permisos.push('CONSULTA_PROPIA');
+      const cursoDoc = cursos.find((c: any) => c.nombre_curso === item.cursoNombre);
+      const seccionDoc = secciones.find(
+        (s: any) =>
+          s.nombre_seccion === item.divisionNombre &&
+          (!cursoDoc || String(s.curso_id) === String(cursoDoc._id))
+      );
+      cursoId = cursoDoc?._id || seccionDoc?.curso_id || null;
+      seccionId = seccionDoc?._id || null;
+      perfilMetadata.legajo = `ALU-${item.dni.slice(-4)}`;
+      perfilMetadata.cargo = 'Estudiantes';
+      perfilMetadata.curso = item.cursoNombre;
+      perfilMetadata.seccion = item.divisionNombre;
+      perfilMetadata.curso_id = cursoId;
+      perfilMetadata.seccion_id = seccionId;
+      perfilMetadata.direccion = 'Av. Rafael Núñez 2410';
+      perfilMetadata.barrio = 'Villa Cabrera';
+      perfilMetadata.localidad = 'Córdoba';
+      perfilMetadata.provincia = 'Córdoba';
+      perfilMetadata.contacto = '351-555-0142';
+      perfilMetadata.contacto_emergencia = '351-555-0199';
+    }
+
+    await User.create({
+      dni: item.dni,
+      nombre: item.nombre,
+      apellido: item.apellido,
+      rol: item.rol,
+      permisos,
+      perfil_metadata: perfilMetadata,
+      curso_id: cursoId,
+      seccion_id: seccionId,
+      turno: item.turno,
+      passwordHash,
+      estado: 'Activo',
+    });
+  }
 }

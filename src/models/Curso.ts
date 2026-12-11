@@ -24,11 +24,14 @@ const CursoSchema = new Schema<ICursoDocument>(
       type: String,
       required: [true, 'El nombre del curso es obligatorio.'],
       trim: true,
+      minlength: [2, 'El nombre del curso debe tener al menos 2 caracteres.'],
+      maxlength: [80, 'El nombre del curso no puede superar los 80 caracteres.'],
     },
     nivel: {
       type: String,
       required: [true, 'El nivel educativo es obligatorio.'],
       enum: ['Primario', 'Secundario', 'Inicial'],
+      index: true,
     },
   },
   {
@@ -36,6 +39,8 @@ const CursoSchema = new Schema<ICursoDocument>(
     collection: 'cursos',
   }
 );
+
+CursoSchema.index({ nombre_curso: 1, nivel: 1 }, { unique: true });
 
 export const Curso: mongoose.Model<ICursoDocument> =
   mongoose.models.Curso || mongoose.model<ICursoDocument>('Curso', CursoSchema);

@@ -15,6 +15,7 @@ import { SeccionesView } from './components/views/SeccionesView.js';
 import { MateriasView } from './components/views/MateriasView.js';
 import { ParentescosView } from './components/views/ParentescosView.js';
 import { RegistrosView } from './components/views/RegistrosView.js';
+import { CalificacionesSancionesView } from './components/views/CalificacionesSancionesView.js';
 import { ReportesView } from './components/views/ReportesView.js';
 import { DirectorReportesView } from './components/views/DirectorReportesView.js';
 import { NoDocenteReportesView } from './components/views/NoDocenteReportesView.js';
@@ -24,8 +25,9 @@ import { ConsultaPersonasView } from './components/views/ConsultaPersonasView.js
 import { AbmAlumnosView } from './components/views/AbmAlumnosView.js';
 import { AbmDocentesView } from './components/views/AbmDocentesView.js';
 import { AbmNoDocentesView } from './components/views/AbmNoDocentesView.js';
+import { AbmPadresView } from './components/views/AbmPadresView.js';
 import { TutorBoletinView } from './components/views/TutorBoletinView.js';
-import { ManualGoogleDocsModal } from './components/ManualGoogleDocsModal.js';
+import { AuditarView } from './components/views/AuditarView.js';
 import { CalendarioAcademico } from './components/CalendarioAcademico.js';
 import { IUser } from './types.js';
 
@@ -35,7 +37,7 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<TabType>('inicio');
   const [cargandoSesion, setCargandoSesion] = useState(true);
   const [loginError, setLoginError] = useState('');
-  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Verificar la validez del token guardado al iniciar
   useEffect(() => {
@@ -110,6 +112,7 @@ export default function App() {
     setToken(null);
     setUsuario(null);
     setCurrentTab('inicio');
+    setMobileMenuOpen(false);
   };
 
   // Mapeo de títulos de encabezado según pestaña seleccionada
@@ -133,8 +136,10 @@ export default function App() {
       if (tab === 'registros') return 'Calificaciones y Sanciones';
       if (tab === 'consulta_personas') return 'Legajos';
       if (tab === 'asistencias') return 'Control de Asistencias';
+      if (tab === 'abm_alumnos') return 'ABM Alumno';
       if (tab === 'abm_docentes') return 'ABM Docente';
       if (tab === 'abm_no_docentes') return 'ABM No Docente';
+      if (tab === 'abm_padres') return 'ABM Padre / Tutor';
     }
     switch (tab) {
       case 'inicio':
@@ -154,7 +159,7 @@ export default function App() {
       case 'parentescos':
         return 'Parentescos';
       case 'registros':
-        return 'Registros y Sanciones Académicas';
+        return usuario?.rol === 'Admin' ? 'Calificaciones y Sanciones' : 'Registros y Sanciones Académicas';
       case 'reportes':
         return 'Reportes y Estadísticas';
       case 'inasistencias_docente':
@@ -165,6 +170,10 @@ export default function App() {
         return 'ABM Docente';
       case 'abm_no_docentes':
         return 'ABM No Docente';
+      case 'abm_padres':
+        return 'ABM Padre / Tutor';
+      case 'auditar':
+        return 'Auditar — Trazabilidad del Sistema';
       default:
         return 'Inicio';
     }
@@ -174,7 +183,7 @@ export default function App() {
   const renderCurrentView = () => {
     if (currentTab === 'calendario') {
       return (
-        <div className="p-6 md:p-8 max-w-7xl mx-auto">
+        <div className="p-4 md:p-6 max-w-2xl mx-auto w-full">
           <CalendarioAcademico usuario={usuario} onNavigateToSection={setCurrentTab} />
         </div>
       );
@@ -195,13 +204,17 @@ export default function App() {
       case 'inasistencias_docente':
         return <DocenteDashboardView usuario={usuario} tabInicial="inasistencias" />;
       case 'abm_alumnos':
-        return <AbmAlumnosView />;
+        return <AbmAlumnosView usuario={usuario} />;
       case 'abm_docentes':
         return <AbmDocentesView usuario={usuario} />;
       case 'abm_no_docentes':
         return <AbmNoDocentesView usuario={usuario} />;
+      case 'abm_padres':
+        return <AbmPadresView usuario={usuario} />;
+      case 'auditar':
+        return <AuditarView />;
       case 'usuarios':
-        return <UsuariosView />;
+        return <UsuariosView usuario={usuario} />;
       case 'cursos':
         return <CursosView />;
       case 'secciones':
@@ -211,6 +224,9 @@ export default function App() {
       case 'parentescos':
         return <ParentescosView />;
       case 'registros':
+        if (usuario?.rol === 'Director' || usuario?.rol === 'Admin') {
+          return <CalificacionesSancionesView usuario={usuario} />;
+        }
         return <RegistrosView usuario={usuario} />;
       case 'reportes':
         if (usuario?.rol === 'Director') {
@@ -240,27 +256,28 @@ export default function App() {
 
   // Interfaz Principal Dashboard
   return (
-    <div className="flex min-h-screen bg-[#f4f6f9] font-sans antialiased text-slate-800">
+    <div className="flex min-h-screen bg-[#f4f6f9] font-sans antialiased text-slate-800 overflow-x-hidden">
       <Sidebar
         currentTab={currentTab}
-        onSelectTab={setCurrentTab}
+        onSelectTab={(tab) => {
+          setCurrentTab(tab);
+          setMobileMenuOpen(false);
+        }}
         usuario={usuario}
         onLogout={handleLogout}
+        isOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
       />
 
       <div className="flex-1 flex flex-col min-w-0 min-h-screen overflow-y-auto">
         <Header
           title={getTabTitle(currentTab)}
           usuario={usuario}
-          onOpenManualDocs={() => setIsManualModalOpen(true)}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onNavigate={setCurrentTab}
         />
         <main className="flex-1 pb-12">{renderCurrentView()}</main>
       </div>
-
-      <ManualGoogleDocsModal
-        isOpen={isManualModalOpen}
-        onClose={() => setIsManualModalOpen(false)}
-      />
     </div>
   );
 }

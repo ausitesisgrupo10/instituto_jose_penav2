@@ -25,7 +25,12 @@ import {
   crearNoDocenteAbm,
   actualizarNoDocenteAbm,
   eliminarNoDocenteAbm,
+  listarPadresAbm,
+  crearPadreAbm,
+  actualizarPadreAbm,
+  eliminarPadreAbm,
   obtenerReportesMultifiltroNoDocente,
+  listarAlertasInasistenciasPreceptoria,
 } from '../controllers/noDocenteController.js';
 
 const router = Router();
@@ -38,12 +43,17 @@ router.get('/asistencias', listarAsistencias);
 router.post('/asistencias', registrarAsistenciaDiaria);
 router.put('/asistencias/:id', actualizarAsistencia);
 router.delete('/asistencias/:id', eliminarAsistencia);
+router.get(
+  '/alertas-rn02',
+  autorizarRoles('No Docente', 'Director', 'Admin'),
+  listarAlertasInasistenciasPreceptoria
+);
 
-// ABM de Alumnos (Alta, Modificación y Baja — Rol No Docente / Admin)
+// ABM de Alumnos (Alta y Modificación: No Docente / Director / Admin; Baja lógica directa: EXCLUSIVO Director)
 router.get('/alumnos', autorizarRoles('No Docente', 'Admin', 'Director'), listarAlumnosAbm);
-router.post('/alumnos', autorizarRoles('No Docente', 'Admin'), crearAlumnoAbm);
-router.put('/alumnos/:id', autorizarRoles('No Docente', 'Admin'), actualizarAlumnoAbm);
-router.delete('/alumnos/:id', autorizarRoles('No Docente', 'Admin'), eliminarAlumnoAbm);
+router.post('/alumnos', autorizarRoles('No Docente', 'Admin', 'Director'), crearAlumnoAbm);
+router.put('/alumnos/:id', autorizarRoles('No Docente', 'Admin', 'Director'), actualizarAlumnoAbm);
+router.delete('/alumnos/:id', autorizarRoles('Director'), eliminarAlumnoAbm);
 
 // ABM de Docentes (Alta y Modificación: No Docente / Director / Admin; Baja / Inactivación: EXCLUSIVO Director)
 router.get('/docentes', autorizarRoles('No Docente', 'Director', 'Admin'), listarDocentesAbm);
@@ -56,6 +66,12 @@ router.get('/no-docentes', autorizarRoles('No Docente', 'Director', 'Admin'), li
 router.post('/no-docentes', autorizarRoles('No Docente', 'Director', 'Admin'), crearNoDocenteAbm);
 router.put('/no-docentes/:id', autorizarRoles('No Docente', 'Director', 'Admin'), actualizarNoDocenteAbm);
 router.delete('/no-docentes/:id', autorizarRoles('Director'), eliminarNoDocenteAbm);
+
+// ABM de Padres / Tutores (Alta y Modificación: No Docente / Director / Admin; Baja lógica directa: EXCLUSIVO Director)
+router.get('/padres', autorizarRoles('No Docente', 'Director', 'Admin'), listarPadresAbm);
+router.post('/padres', autorizarRoles('No Docente', 'Director', 'Admin'), crearPadreAbm);
+router.put('/padres/:id', autorizarRoles('No Docente', 'Director', 'Admin'), actualizarPadreAbm);
+router.delete('/padres/:id', autorizarRoles('Director'), eliminarPadreAbm);
 
 // Reportes Multifiltro y Exportación Consolidada (.xls) para No Docente
 router.get(

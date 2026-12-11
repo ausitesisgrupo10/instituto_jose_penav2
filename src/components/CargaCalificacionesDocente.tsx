@@ -26,6 +26,7 @@ import {
   exportarRegistrosAcademicosAPdf,
   FilaPdfRegistroAcademico,
 } from '../utils/pdfConsolidadoInstitucional.js';
+import { obtenerPesoSancionRN03 } from '../utils/sancionesRn03.js';
 
 interface MateriaAlumnoData {
   materia_id: string;
@@ -319,35 +320,6 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
     }
   };
 
-  // Eliminar calificación
-  const handleEliminarNota = async (idNota: string) => {
-    if (!window.confirm('¿Confirma que desea eliminar este registro de calificación?')) return;
-
-    setMensajeOperacion(null);
-    const token = localStorage.getItem('token');
-
-    try {
-      const res = await fetch(`/api/registros/${idNota}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (res.ok) {
-        setMensajeOperacion({ tipo: 'exito', texto: 'Nota eliminada correctamente.' });
-        setNotasExistentes((prev) => prev.filter((n) => n._id !== idNota));
-        onDataChanged?.();
-      } else {
-        const err = await res.json();
-        setMensajeOperacion({
-          tipo: 'error',
-          texto: err.error || 'No se pudo eliminar la calificación.',
-        });
-      }
-    } catch {
-      setMensajeOperacion({ tipo: 'error', texto: 'Error de red al eliminar la nota.' });
-    }
-  };
-
   // Exportar calificaciones de la materia seleccionada a PDF con fecha y hora
   const handleExportarPdfMateria = () => {
     if (!materiaSeleccionada || notasExistentes.length === 0) return;
@@ -367,7 +339,12 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
     todosLosRegistros.forEach((r) => {
       if (r.tipo === 'sancion') {
         const aluId = String(typeof r.alumno_id === 'object' ? r.alumno_id?._id : r.alumno_id);
-        sancionesPorAlumno.set(aluId, (sancionesPorAlumno.get(aluId) || 0) + 1);
+        const peso = obtenerPesoSancionRN03({
+          gravedad: r.gravedad,
+          valor: r.valor,
+          pesoSancion: r.pesoSancion,
+        });
+        sancionesPorAlumno.set(aluId, (sancionesPorAlumno.get(aluId) || 0) + peso);
       }
     });
 
@@ -652,13 +629,12 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
                       <th className="py-3 px-3 text-center">Trimestre</th>
                       <th className="py-3 px-3 text-center">Nota</th>
                       <th className="py-3 px-4">Observación</th>
-                      <th className="py-3 px-3 text-center">Acción</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {notasExistentes.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-8 text-center text-slate-400">
+                        <td colSpan={5} className="py-8 text-center text-slate-400">
                           No hay calificaciones registradas aún en esta materia.
                         </td>
                       </tr>
@@ -685,16 +661,6 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
                               {parseFloat(n.valor).toFixed(2).replace('.', ',')}
                             </td>
                             <td className="py-3 px-4 text-slate-500">{n.observacion || '-'}</td>
-                            <td className="py-3 px-3 text-center">
-                              <button
-                                type="button"
-                                onClick={() => handleEliminarNota(n._id)}
-                                title="Eliminar Calificación"
-                                className="px-2 py-1 text-xs bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold rounded cursor-pointer"
-                              >
-                                Eliminar
-                              </button>
-                            </td>
                           </tr>
                         );
                       })
@@ -705,7 +671,7 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
             </div>
 
             <div className="p-3 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-400">
-              * Regla de negocio: Únicamente el docente titular de la asignatura puede cargar, modificar o eliminar calificaciones.
+              * Regla de negocio: Únicamente el docente titular de la asignatura puede cargar calificaciones. Las bajas lógicas de registros son exclusivas del rol Director.
             </div>
           </div>
         )}
@@ -761,13 +727,12 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
                     <th className="py-3 px-3 text-center">Trimestre</th>
                     <th className="py-3 px-3 text-center">Nota</th>
                     <th className="py-3 px-4">Observación</th>
-                    <th className="py-3 px-3 text-center">Acción</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {notasExistentes.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-slate-400">
+                      <td colSpan={5} className="py-8 text-center text-slate-400">
                         No hay calificaciones registradas aún en esta materia.
                       </td>
                     </tr>
@@ -794,15 +759,6 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
                             {parseFloat(n.valor).toFixed(2).replace('.', ',')}
                           </td>
                           <td className="py-3 px-4 text-slate-500">{n.observacion || '-'}</td>
-                          <td className="py-3 px-3 text-center">
-                            <button
-                              type="button"
-                              onClick={() => handleEliminarNota(n._id)}
-                              className="px-2 py-1 text-xs bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold rounded cursor-pointer"
-                            >
-                              Eliminar
-                            </button>
-                          </td>
                         </tr>
                       );
                     })

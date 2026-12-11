@@ -6,16 +6,27 @@
  */
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { IUser, UserRole, ICurso, ISeccion } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { validarRangoFechas } from '../../utils/dateRangeFilter.js';
 
-export const UsuariosView: React.FC = () => {
+interface UsuariosViewProps {
+  usuario?: IUser | null;
+}
+
+export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
+  const esDirector = usuario?.rol === 'Director';
+  const esAdmin = usuario?.rol === 'Admin';
   const [usuarios, setUsuarios] = useState<IUser[]>([]);
   const [cursos, setCursos] = useState<ICurso[]>([]);
   const [secciones, setSecciones] = useState<ISeccion[]>([]);
   const [cargando, setCargando] = useState(true);
   const [filtroRol, setFiltroRol] = useState('Todos');
   const [busqueda, setBusqueda] = useState('');
+  const [fechaDesde, setFechaDesde] = useState('');
+  const [fechaHasta, setFechaHasta] = useState('');
+  const [errorFechas, setErrorFechas] = useState<string | null>(null);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -38,19 +49,32 @@ export const UsuariosView: React.FC = () => {
 
   // Cargar lista de usuarios desde la API
   const fetchUsuarios = async () => {
+    const errFecha = validarRangoFechas(fechaDesde, fechaHasta);
+    if (errFecha) {
+      setErrorFechas(errFecha);
+      setCargando(false);
+      return;
+    }
+    setErrorFechas(null);
     setCargando(true);
     try {
       const token = localStorage.getItem('token');
-      let url = `/api/usuarios?rol=${filtroRol}`;
-      if (busqueda) url += `&search=${encodeURIComponent(busqueda)}`;
+      const params = new URLSearchParams();
+      params.append('rol', filtroRol);
+      if (busqueda) params.append('search', busqueda);
+      if (fechaDesde) params.append('fechaDesde', fechaDesde);
+      if (fechaHasta) params.append('fechaHasta', fechaHasta);
 
-      const res = await fetch(url, {
+      const res = await fetch(`/api/usuarios?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       if (res.ok) {
         const data = await res.json();
         setUsuarios(data);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        if (err.error) setErrorFechas(err.error);
       }
     } catch (err) {
       console.error('Error al cargar usuarios:', err);
@@ -89,7 +113,7 @@ export const UsuariosView: React.FC = () => {
 
   useEffect(() => {
     fetchUsuarios();
-  }, [filtroRol, busqueda]);
+  }, [filtroRol, busqueda, fechaDesde, fechaHasta]);
 
   // Secciones filtradas según el Curso seleccionado
   const seccionesDisponibles = useMemo(() => {
@@ -284,23 +308,28 @@ export const UsuariosView: React.FC = () => {
         setIsModalOpen(false);
         fetchUsuarios();
       } else {
-        const errData = await res.json();
-        alert(errData.error || 'Error al guardar el usuario.');
+        const errData = await res.json().catch(() => ({}));
+        setErrorFechas(errData.error || 'Error al guardar el usuario.');
       }
     } catch (err) {
       console.error('Error al guardar usuario:', err);
+      setErrorFechas('Error de conexión al guardar el usuario.');
     } finally {
       setGuardando(false);
     }
   };
 
-  // Eliminar usuario
+  // Eliminar / dar de baja usuario
   const handleEliminar = async (id: string) => {
-    if (!confirm('¿Está seguro de que desea eliminar este usuario?')) return;
+    const endpoint = esDirector ? `/api/usuarios/${id}` : `/api/usuarios/${id}?modo=permanente`;
+    const textoConfirm = esDirector
+      ? '¿Confirma la baja lógica de este usuario (estado Inactivo)?'
+      : '¿Confirma la eliminación definitiva de este usuario?';
+    if (!confirm(textoConfirm)) return;
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`/api/usuarios/${id}`, {
+      const res = await fetch(endpoint, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -308,10 +337,12 @@ export const UsuariosView: React.FC = () => {
       if (res.ok) {
         fetchUsuarios();
       } else {
-        alert('Error al eliminar el usuario.');
+        const errData = await res.json().catch(() => ({}));
+        setErrorFechas(errData.error || 'Error al eliminar el usuario.');
       }
     } catch (err) {
       console.error('Error al eliminar usuario:', err);
+      setErrorFechas('Error de conexión al eliminar el usuario.');
     }
   };
 
@@ -372,41 +403,88 @@ export const UsuariosView: React.FC = () => {
       {/* Contenedor Principal */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden" id="card-usuarios-main">
         {/* Barra de Búsqueda, Filtros y Nuevo Usuario */}
-        <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-          <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            {/* Input Búsqueda */}
-            <input
-              id="input-busqueda-usuario"
-              type="text"
-              placeholder="Buscar por DNI, Nombre o Apellido..."
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              className="px-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 min-w-[260px]"
-            />
+        <div className="p-6 border-b border-slate-100 space-y-3">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+            <div className="flex flex-1 flex-wrap items-center gap-3">
+              {/* Input Búsqueda */}
+              <input
+                id="input-busqueda-usuario"
+                type="text"
+                placeholder="Buscar por DNI, Nombre o Apellido..."
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 min-w-[220px] flex-1"
+              />
 
-            {/* Filtro por Rol */}
-            <select
-              id="select-filtro-rol-usuario"
-              value={filtroRol}
-              onChange={(e) => setFiltroRol(e.target.value)}
-              className="px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              {/* Filtro por Rol */}
+              <select
+                id="select-filtro-rol-usuario"
+                value={filtroRol}
+                onChange={(e) => setFiltroRol(e.target.value)}
+                className="px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              >
+                <option value="Todos">Todos los Roles</option>
+                <option value="Admin">Administrador</option>
+                <option value="Docente">Docente</option>
+                <option value="No Docente">No Docente</option>
+                <option value="Alumno">Alumno</option>
+                <option value="Padre">Padre / Tutor</option>
+              </select>
+
+              {/* Fecha Desde */}
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="usr-fecha-desde" className="text-xs font-bold text-slate-500">
+                  Desde:
+                </label>
+                <input
+                  id="usr-fecha-desde"
+                  type="date"
+                  value={fechaDesde}
+                  max={fechaHasta || undefined}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFechaDesde(val);
+                    setErrorFechas(validarRangoFechas(val, fechaHasta));
+                  }}
+                  className="px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+                />
+              </div>
+
+              {/* Fecha Hasta */}
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="usr-fecha-hasta" className="text-xs font-bold text-slate-500">
+                  Hasta:
+                </label>
+                <input
+                  id="usr-fecha-hasta"
+                  type="date"
+                  value={fechaHasta}
+                  min={fechaDesde || undefined}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFechaHasta(val);
+                    setErrorFechas(validarRangoFechas(fechaDesde, val));
+                  }}
+                  className="px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+                />
+              </div>
+            </div>
+
+            <button
+              id="btn-abrir-modal-crear-usuario"
+              onClick={handleOpenCreateModal}
+              className="px-5 py-2.5 bg-[#18243b] hover:bg-[#202f4d] text-white font-semibold text-sm rounded-lg shadow-2xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
             >
-              <option value="Todos">Todos los Roles</option>
-              <option value="Admin">Administrador</option>
-              <option value="Docente">Docente</option>
-              <option value="No Docente">No Docente</option>
-              <option value="Alumno">Alumno</option>
-              <option value="Padre">Padre / Tutor</option>
-            </select>
+              + Nuevo usuario
+            </button>
           </div>
 
-          <button
-            id="btn-abrir-modal-crear-usuario"
-            onClick={handleOpenCreateModal}
-            className="px-5 py-2.5 bg-[#18243b] hover:bg-[#202f4d] text-white font-semibold text-sm rounded-lg shadow-2xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
-          >
-            + Nuevo usuario
-          </button>
+          {errorFechas && (
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorFechas}</span>
+            </div>
+          )}
         </div>
 
         {/* Tabla de Usuarios */}
@@ -432,7 +510,7 @@ export const UsuariosView: React.FC = () => {
                   return (
                     <tr key={u._id} id={`fila-usuario-${u._id}`} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-4 px-4 font-semibold text-slate-900">
-                        {u.apellido}, {u.nombre}
+                        {u.nombre === 'Tutor/Padre' ? `${u.nombre} ${u.apellido}` : `${u.apellido}, ${u.nombre}`}
                       </td>
                       <td className="py-4 px-4 font-mono text-xs text-slate-600">{u.dni}</td>
                       <td className="py-4 px-4">
@@ -471,13 +549,15 @@ export const UsuariosView: React.FC = () => {
                         >
                           Editar
                         </button>
-                        <button
-                          id={`btn-eliminar-usuario-${u._id}`}
-                          onClick={() => handleEliminar(u._id)}
-                          className="px-3.5 py-1.5 bg-[#dc3545] hover:bg-red-700 text-white font-medium text-xs rounded-md shadow-2xs transition-colors cursor-pointer"
-                        >
-                          Eliminar
-                        </button>
+                        {(esDirector || esAdmin) && (
+                          <button
+                            id={`btn-eliminar-usuario-${u._id}`}
+                            onClick={() => handleEliminar(u._id)}
+                            className="px-3.5 py-1.5 bg-[#dc3545] hover:bg-red-700 text-white font-medium text-xs rounded-md shadow-2xs transition-colors cursor-pointer"
+                          >
+                            {esDirector ? 'Baja lógica' : 'Eliminar'}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -567,7 +647,12 @@ export const UsuariosView: React.FC = () => {
                 className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               >
                 <option value="Activo">Activo</option>
-                <option value="Inactivo">Inactivo</option>
+                <option
+                  value="Inactivo"
+                  disabled={!esDirector && editingUser?.estado !== 'Inactivo'}
+                >
+                  Inactivo {!esDirector ? '(Solo Director)' : ''}
+                </option>
               </select>
             </div>
           </div>

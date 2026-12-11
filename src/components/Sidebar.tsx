@@ -3,7 +3,8 @@
  * @descripción Barra de navegación lateral con el tema "Clean Minimalism" para el Instituto José Peña.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { X } from 'lucide-react';
 import { ShieldLogo } from './ShieldLogo.js';
 import { IUser } from '../types.js';
 
@@ -22,13 +23,17 @@ export type TabType =
   | 'abm_alumnos'
   | 'abm_docentes'
   | 'abm_no_docentes'
-  | 'calendario';
+  | 'abm_padres'
+  | 'calendario'
+  | 'auditar';
 
 interface SidebarProps {
   currentTab: TabType;
   onSelectTab: (tab: TabType) => void;
   usuario: IUser | null;
   onLogout: () => void;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -36,8 +41,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   usuario,
   onLogout,
+  isOpen = false,
+  onClose,
 }) => {
   const esDirector = usuario?.rol === 'Director';
+
+  useEffect(() => {
+    if (!isOpen || !onClose) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
 
   const menuItems: { id: TabType; label: string; rolesAllowed?: string[]; icon: React.ReactNode }[] = [
     {
@@ -79,7 +95,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'registros',
-      label: esDirector ? 'Calificaciones y Sanciones' : 'Registros y Sanciones',
+      label:
+        usuario?.rol === 'Padre'
+          ? 'Expediente del Estudiante'
+          : esDirector
+          ? 'Calificaciones y Sanciones'
+          : 'Registros y Sanciones',
       rolesAllowed: ['Admin', 'Director', 'Docente', 'No Docente', 'Padre'],
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -100,7 +121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       id: 'abm_alumnos',
       label: 'ABM Alumno',
-      rolesAllowed: ['No Docente', 'Admin'],
+      rolesAllowed: ['Director', 'No Docente', 'Admin'],
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
@@ -128,6 +149,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ),
     },
     {
+      id: 'abm_padres',
+      label: 'ABM Padre/Tutor',
+      rolesAllowed: ['Director', 'No Docente', 'Admin'],
+      icon: (
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+      ),
+    },
+    {
       id: 'inasistencias_docente',
       label: 'Mis Inasistencias / Actas',
       rolesAllowed: ['Docente', 'No Docente'],
@@ -144,6 +175,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      ),
+    },
+    {
+      id: 'auditar',
+      label: 'Auditar',
+      rolesAllowed: ['Director', 'No Docente'],
+      icon: (
+        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
         </svg>
       ),
     },
@@ -202,6 +243,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const userRole = usuario?.rol || 'Alumno';
   const menuFiltrado = menuItems.filter((item) => {
     if (!item.rolesAllowed) return true;
+    if (item.id === 'auditar') return item.rolesAllowed.includes(userRole);
     if (userRole === 'Admin') return true;
     return item.rolesAllowed.includes(userRole);
   });
@@ -214,69 +256,98 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="w-64 flex flex-col text-white shadow-xl shrink-0 min-h-screen select-none font-sans" style={{ backgroundColor: '#1b2a4a' }}>
-      {/* Cabecera Sidebar */}
-      <div className="p-6 flex items-center space-x-3 border-b border-blue-900/50">
-        <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center p-1 shadow-xs shrink-0">
-          <ShieldLogo size={32} />
-        </div>
-        <div className="flex flex-col">
-          <span className="font-bold text-sm tracking-tight text-white">INSTITUTO</span>
-          <span className="text-xs opacity-70 text-white font-medium">JOSÉ PEÑA</span>
-        </div>
-      </div>
-
-      {/* Menú de Navegación */}
-      <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
-        <div className="px-4 py-2 text-[10px] uppercase tracking-wider opacity-40 font-bold text-white">
-          Navegación Principal
-        </div>
-        {menuFiltrado.map((item) => {
-          const isActive = currentTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectTab(item.id)}
-              className={`w-full flex items-center space-x-3 px-4 py-2.5 rounded-lg text-sm transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-blue-800/40 text-white font-bold border-l-4 border-white shadow-xs'
-                  : 'text-white/80 hover:bg-blue-800/20 hover:text-white'
-              }`}
-            >
-              {item.icon}
-              <span className="truncate">{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Tarjeta Inferior de Usuario */}
-      {usuario && (
-        <div className="p-4">
-          <div className="bg-blue-900/40 rounded-xl p-4 border border-blue-700/50">
-            <div className="flex items-center space-x-3 mb-3">
-              <div className={`w-8 h-8 rounded-full ${usuario.rol === 'Alumno' ? 'bg-[#582EEF]' : 'bg-blue-500'} flex items-center justify-center text-[10px] font-bold text-white shrink-0`}>
-                {getInitials()}
-              </div>
-              <div className="flex flex-col min-w-0">
-                <span className="text-xs font-bold truncate text-white">
-                  {usuario.nombre} {usuario.apellido}
-                </span>
-                <span className="text-[9px] opacity-60 uppercase text-white tracking-wider">
-                  {usuario.rol}
-                </span>
-              </div>
-            </div>
-            <button
-              onClick={onLogout}
-              className="w-full py-1.5 bg-white/10 hover:bg-white/20 rounded text-[10px] font-bold text-white transition-colors cursor-pointer"
-            >
-              Cerrar sesión
-            </button>
-          </div>
-        </div>
+    <>
+      {isOpen && (
+        <div
+          onClick={onClose}
+          aria-hidden="true"
+          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-2xs lg:hidden"
+        />
       )}
-    </aside>
+
+      <aside
+        aria-label="Menú lateral principal"
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] flex flex-col text-white shadow-xl shrink-0 min-h-screen select-none font-sans transform transition-transform duration-200 ease-out lg:static lg:translate-x-0 lg:w-64 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+        style={{ backgroundColor: '#1b2a4a' }}
+      >
+        {/* Cabecera Sidebar */}
+        <div className="p-5 sm:p-6 flex items-center justify-between gap-2 border-b border-blue-900/50">
+          <div className="flex items-center space-x-3 min-w-0">
+            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center p-1 shadow-xs shrink-0">
+              <ShieldLogo size={32} />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-bold text-sm tracking-tight text-white">INSTITUTO</span>
+              <span className="text-xs opacity-70 text-white font-medium">JOSÉ PEÑA</span>
+            </div>
+          </div>
+
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar menú de navegación"
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+
+        {/* Menú de Navegación */}
+        <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
+          <div className="px-4 py-2 text-[10px] uppercase tracking-wider opacity-40 font-bold text-white">
+            Navegación Principal
+          </div>
+          {menuFiltrado.map((item) => {
+            const isActive = currentTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => onSelectTab(item.id)}
+                className={`w-full flex items-center space-x-3 px-4 py-2.5 min-h-[44px] rounded-lg text-sm transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-blue-800/40 text-white font-bold border-l-4 border-white shadow-xs'
+                    : 'text-white/80 hover:bg-blue-800/20 hover:text-white'
+                }`}
+              >
+                {item.icon}
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Tarjeta Inferior de Usuario */}
+        {usuario && (
+          <div className="p-4">
+            <div className="bg-blue-900/40 rounded-xl p-4 border border-blue-700/50">
+              <div className="flex items-center space-x-3 mb-3">
+                <div className={`w-8 h-8 rounded-full ${usuario.rol === 'Alumno' ? 'bg-[#582EEF]' : 'bg-blue-500'} flex items-center justify-center text-[10px] font-bold text-white shrink-0`}>
+                  {getInitials()}
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs font-bold truncate text-white">
+                    {usuario.nombre} {usuario.apellido}
+                  </span>
+                  <span className="text-[9px] opacity-60 uppercase text-white tracking-wider">
+                    {usuario.rol}
+                  </span>
+                </div>
+              </div>
+              <button
+                onClick={onLogout}
+                className="w-full py-2 bg-white/10 hover:bg-white/20 rounded text-[10px] font-bold text-white transition-colors cursor-pointer"
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          </div>
+        )}
+      </aside>
+    </>
   );
 };
 

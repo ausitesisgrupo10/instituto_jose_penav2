@@ -20,8 +20,23 @@ import {
   ChevronLeft,
   ChevronRight,
   Lock,
+  Download,
+  CalendarX2,
+  RotateCcw,
 } from 'lucide-react';
 import { IUser } from '../../types.js';
+import { SolicitarBajaModal } from '../SolicitarBajaModal.js';
+import { DIRECTOR_NOTIF_EVENT, SOLICITUD_BAJA_EVENT } from '../DirectorNotificacionesBell.js';
+import { exportarReporteAbmDocentesAPdf } from '../../utils/pdfConsolidadoInstitucional.js';
+
+interface AusenciaDocenteResumenItem {
+  id: string;
+  fecha: string;
+  motivo: string;
+  justificada: boolean;
+  materia: string;
+  curso: string;
+}
 
 interface DocenteAbmItem {
   _id: string;
@@ -36,11 +51,18 @@ interface DocenteAbmItem {
   telefono: string;
   direccion: string;
   ciudad?: string;
+  localidad?: string;
   turno: string;
   email: string;
   cargo?: string;
   estado: 'Activo' | 'Inactivo';
   materias_asignadas?: string[];
+  materias_nombres?: string[];
+  cursos_asignados?: string[];
+  cant_inasistencias_justificadas?: number;
+  cant_inasistencias_injustificadas?: number;
+  cant_actas?: number;
+  ausencias_detalle?: AusenciaDocenteResumenItem[];
 }
 
 interface DocenteFormState {
@@ -58,6 +80,13 @@ interface DocenteFormState {
   email: string;
   estado: 'Activo' | 'Inactivo';
 }
+
+const normalizarTexto = (valor: string): string =>
+  String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
 
 const hoyIso = () => new Date().toISOString().split('T')[0];
 
@@ -85,17 +114,26 @@ interface AbmDocentesViewProps {
 
 export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => {
   const esDirector = usuario?.rol === 'Director';
+  const esNoDocente = usuario?.rol === 'No Docente';
 
   const [docentes, setDocentes] = useState<DocenteAbmItem[]>([]);
+  const [cursosCatalogo, setCursosCatalogo] = useState<string[]>([]);
+  const [materiasCatalogo, setMateriasCatalogo] = useState<string[]>([]);
+  const [pendientesBajaIds, setPendientesBajaIds] = useState<Set<string>>(new Set());
   const [cargando, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
 
   // Filtros
   const [busqueda, setBusqueda] = useState('');
-  const [filtroCategoria, setFiltroCategoria] = useState('Todas');
+  const [filtroCurso, setFiltroCurso] = useState('Todos');
   const [filtroTurno, setFiltroTurno] = useState('Todos');
+  const [filtroMateria, setFiltroMateria] = useState('Todas');
+  const [filtroCategoria, setFiltroCategoria] = useState('Todas');
   const [filtroEstado, setFiltroEstado] = useState('Todos');
   const [pagina, setPagina] = useState(1);
+
+  // Modal Ausentes
+  const [modalAusentesAbierto, setModalAusentesAbierto] = useState(false);
 
   // Modal Alta / Modificación
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -112,59 +150,263 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
   } | null>(null);
   const [procesandoBaja, setProcesandoBaja] = useState(false);
 
-  const cargarDocentes = useCallback(async () => {
-    setCargando(true);
+  // Modal Solicitud de Baja Lógica (No Docente -> Director)
+  const [solicitudBajaObjetivo, setSolicitudBajaObjetivo] = useState<DocenteAbmItem | null>(null);
+
+  const cargarPendientesBaja = useCallback(async () => {
+    if (!esDirector && !esNoDocente) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/no-docente/docentes', {
+      const res = await fetch('/api/solicitudes-baja?estado=Pendiente', {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         const data = await res.json();
-        setDocentes(data);
+        const ids = new Set<string>(
+          (data.pendientes || [])
+            .filter((s: any) => s.objetivo_tipo === 'Docente')
+            .map((s: any) => String(s.objetivo_id))
+        );
+        setPendientesBajaIds(ids);
+      }
+    } catch {
+      // Silencioso
+    }
+  }, [esDirector, esNoDocente]);
+
+  const cargarDocentes = useCallback(async () => {
+    setCargando(true);
+    try {
+      const token = localStorage.getItem('token');
+      const headers = { Authorization: `Bearer ${token}` };
+      const [resDocentes, resCursos, resMaterias] = await Promise.all([
+        fetch('/api/no-docente/docentes', { headers }),
+        fetch('/api/cursos', { headers }),
+        fetch('/api/materias', { headers }),
+      ]);
+
+      if (resDocentes.ok) {
+        const data = await resDocentes.json();
+        setDocentes(Array.isArray(data) ? data : []);
       } else {
         setMensaje({ tipo: 'error', texto: 'No se pudo obtener la nómina de docentes.' });
       }
+
+      if (resCursos.ok) {
+        const cursosData = await resCursos.json();
+        if (Array.isArray(cursosData)) {
+          const nombresCursos = cursosData
+            .map((c: any) => String(c?.nombre_curso || '').trim())
+            .filter(Boolean);
+          setCursosCatalogo(Array.from(new Set(nombresCursos)));
+        }
+      }
+
+      if (resMaterias.ok) {
+        const materiasData = await resMaterias.json();
+        if (Array.isArray(materiasData)) {
+          const nombresMaterias = materiasData
+            .map((m: any) => String(m?.nombre_materia || '').trim())
+            .filter(Boolean);
+          setMateriasCatalogo(Array.from(new Set(nombresMaterias)));
+        }
+      }
+      await cargarPendientesBaja();
     } catch (err) {
       console.error('Error al cargar docentes ABM:', err);
       setMensaje({ tipo: 'error', texto: 'Error de conexión con el servidor.' });
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [cargarPendientesBaja]);
 
   useEffect(() => {
     cargarDocentes();
   }, [cargarDocentes]);
 
+  useEffect(() => {
+    const handler = () => {
+      cargarDocentes();
+    };
+    window.addEventListener(SOLICITUD_BAJA_EVENT, handler);
+    return () => window.removeEventListener(SOLICITUD_BAJA_EVENT, handler);
+  }, [cargarDocentes]);
+
+  // Opciones dinámicas de Cursos y Materias para filtros
+  const opcionesCurso = useMemo(() => {
+    const mapa = new Map<string, string>();
+    const agregar = (val: string) => {
+      const limpio = String(val || '').trim();
+      if (!limpio) return;
+      const clave = normalizarTexto(limpio);
+      if (!mapa.has(clave)) mapa.set(clave, limpio);
+    };
+    cursosCatalogo.forEach(agregar);
+    docentes.forEach((d) => (d.cursos_asignados || []).forEach(agregar));
+    return Array.from(mapa.values()).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+  }, [cursosCatalogo, docentes]);
+
+  const opcionesMateria = useMemo(() => {
+    const mapa = new Map<string, string>();
+    const agregar = (val: string) => {
+      const limpio = String(val || '').trim();
+      if (!limpio) return;
+      const clave = normalizarTexto(limpio);
+      if (!mapa.has(clave)) mapa.set(clave, limpio);
+    };
+    materiasCatalogo.forEach(agregar);
+    docentes.forEach((d) => {
+      (d.materias_nombres || []).forEach(agregar);
+      String(d.area_materia || '')
+        .split(',')
+        .forEach(agregar);
+    });
+    return Array.from(mapa.values()).sort((a, b) => a.localeCompare(b, 'es'));
+  }, [materiasCatalogo, docentes]);
+
   // Filtrado en memoria
   const docentesFiltrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = normalizarTexto(busqueda);
+    const cursoNorm = filtroCurso !== 'Todos' ? normalizarTexto(filtroCurso) : '';
+    const materiaNorm = filtroMateria !== 'Todas' ? normalizarTexto(filtroMateria) : '';
+
     return docentes.filter((d) => {
       if (q) {
-        const texto = `${d.legajo} ${d.dni} ${d.apellido} ${d.nombre} ${d.area_materia} ${d.direccion} ${d.telefono}`.toLowerCase();
+        const texto = normalizarTexto(
+          `${d.legajo} ${d.dni} ${d.apellido} ${d.nombre} ${d.area_materia} ${d.direccion} ${d.localidad || ''} ${d.telefono} ${(d.cursos_asignados || []).join(' ')} ${(d.materias_asignadas || []).join(' ')}`
+        );
         if (!texto.includes(q)) return false;
       }
       if (filtroCategoria !== 'Todas' && d.categoria !== filtroCategoria) return false;
       if (filtroTurno !== 'Todos' && d.turno !== filtroTurno) return false;
       if (filtroEstado !== 'Todos' && d.estado !== filtroEstado) return false;
+
+      if (cursoNorm) {
+        const cursosDoc = (d.cursos_asignados || []).map(normalizarTexto);
+        const coincideCurso = cursosDoc.some((c) => c === cursoNorm || c.includes(cursoNorm));
+        if (!coincideCurso) return false;
+      }
+
+      if (materiaNorm) {
+        const materiasDoc = [
+          ...(d.materias_nombres || []),
+          ...String(d.area_materia || '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+        ].map(normalizarTexto);
+        const areaNorm = normalizarTexto(d.area_materia || '');
+        const coincideMateria =
+          materiasDoc.some((m) => m === materiaNorm || m.includes(materiaNorm)) ||
+          areaNorm.includes(materiaNorm);
+        if (!coincideMateria) return false;
+      }
+
       return true;
     });
-  }, [docentes, busqueda, filtroCategoria, filtroTurno, filtroEstado]);
+  }, [docentes, busqueda, filtroCurso, filtroTurno, filtroMateria, filtroCategoria, filtroEstado]);
 
   useEffect(() => {
     setPagina(1);
-  }, [busqueda, filtroCategoria, filtroTurno, filtroEstado]);
+  }, [busqueda, filtroCurso, filtroTurno, filtroMateria, filtroCategoria, filtroEstado]);
 
   const totalPaginas = Math.max(1, Math.ceil(docentesFiltrados.length / REGISTROS_POR_PAGINA));
   const inicioIdx = (pagina - 1) * REGISTROS_POR_PAGINA;
   const paginaItems = docentesFiltrados.slice(inicioIdx, inicioIdx + REGISTROS_POR_PAGINA);
 
+  // Grilla consolidada de Docentes Ausentes
+  const ausentesGridRows = useMemo(() => {
+    const filas: Array<{
+      id: string;
+      docenteId: string;
+      legajo: string;
+      dni: string;
+      docenteNombre: string;
+      fecha: string;
+      motivo: string;
+      justificada: boolean;
+      materia: string;
+      curso: string;
+    }> = [];
+
+    for (const d of docentes) {
+      for (const a of d.ausencias_detalle || []) {
+        filas.push({
+          id: `${d._id}_${a.id}`,
+          docenteId: d._id,
+          legajo: d.legajo,
+          dni: d.dni,
+          docenteNombre: `${d.apellido}, ${d.nombre}`,
+          fecha: a.fecha || '—',
+          motivo: a.motivo || 'Sin motivo registrado',
+          justificada: Boolean(a.justificada),
+          materia: a.materia || d.area_materia || 'Sin materia asignada',
+          curso: a.curso || 'Sin curso asignado',
+        });
+      }
+    }
+
+    return filas.sort((a, b) => {
+      const cmpFecha = b.fecha.localeCompare(a.fecha);
+      if (cmpFecha !== 0) return cmpFecha;
+      return a.docenteNombre.localeCompare(b.docenteNombre, 'es');
+    });
+  }, [docentes]);
+
+  const docentesConAusenciasCount = useMemo(
+    () => new Set(ausentesGridRows.map((r) => r.docenteId)).size,
+    [ausentesGridRows]
+  );
+
   // KPIs
   const totalActivos = docentes.filter((d) => d.estado === 'Activo').length;
-  const totalInactivos = docentes.filter((d) => d.estado === 'Inactivo').length;
   const totalTitulares = docentes.filter((d) => d.categoria === 'Titular').length;
   const totalSuplentes = docentes.filter((d) => d.categoria === 'Suplente').length;
+
+  const hayFiltrosActivos =
+    busqueda.trim() !== '' ||
+    filtroCurso !== 'Todos' ||
+    filtroTurno !== 'Todos' ||
+    filtroMateria !== 'Todas' ||
+    filtroCategoria !== 'Todas' ||
+    filtroEstado !== 'Todos';
+
+  const handleLimpiarFiltros = () => {
+    setBusqueda('');
+    setFiltroCurso('Todos');
+    setFiltroTurno('Todos');
+    setFiltroMateria('Todas');
+    setFiltroCategoria('Todas');
+    setFiltroEstado('Todos');
+  };
+
+  const handleDescargarReporte = () => {
+    if (docentesFiltrados.length === 0) {
+      setMensaje({
+        tipo: 'error',
+        texto: 'No hay docentes en la vista actual para exportar al reporte.',
+      });
+      return;
+    }
+
+    const criterios: string[] = [];
+    if (busqueda.trim()) criterios.push(`Búsqueda: "${busqueda.trim()}"`);
+    if (filtroCurso !== 'Todos') criterios.push(`Curso: ${filtroCurso}`);
+    if (filtroTurno !== 'Todos') criterios.push(`Turno: ${filtroTurno}`);
+    if (filtroMateria !== 'Todas') criterios.push(`Materia: ${filtroMateria}`);
+    if (filtroCategoria !== 'Todas') criterios.push(`Categoría: ${filtroCategoria}`);
+    if (filtroEstado !== 'Todos') criterios.push(`Estado: ${filtroEstado}`);
+
+    const nombreArchivo = exportarReporteAbmDocentesAPdf(
+      docentesFiltrados,
+      criterios,
+      'Reporte_ABM_Docentes'
+    );
+    setMensaje({
+      tipo: 'exito',
+      texto: `Reporte PDF generado correctamente (${nombreArchivo}).`,
+    });
+  };
 
   // Sugerir próximo legajo para alta
   const sugerirProximoLegajo = () => {
@@ -207,7 +449,7 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
       fecha_fin: d.fecha_fin || '',
       telefono: d.telefono || '',
       direccion: d.direccion || '',
-      turno: d.turno || 'Mañana',
+      turno: d.turno === 'Tarde' ? 'Tarde' : 'Mañana',
       email: d.email || '',
       estado: d.estado || 'Activo',
     });
@@ -332,6 +574,7 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
         });
         setConfirmarBaja(null);
         await cargarDocentes();
+        window.dispatchEvent(new Event(DIRECTOR_NOTIF_EVENT));
       } else {
         setMensaje({ tipo: 'error', texto: data.error || 'No se pudo procesar la acción.' });
         setConfirmarBaja(null);
@@ -353,19 +596,30 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
           <p className="text-xs text-slate-500 mt-1">
             Nómina oficial de profesores del Instituto José Peña.{' '}
             {esDirector
-              ? 'Como Directivo puede crear, modificar e inactivar o dar de baja docentes.'
-              : 'Puede crear y modificar registros docentes. La inactivación o baja corresponde exclusivamente al Directivo.'}
+              ? 'Como Directivo puede crear, modificar y confirmar bajas lógicas de docentes.'
+              : 'Puede crear, modificar y solicitar bajas lógicas al Director para su confirmación.'}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleAbrirAlta}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1b2a4a] hover:bg-[#243761] text-white text-sm font-semibold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
-        >
-          <UserPlus className="w-4 h-4" />
-          Crear Docente
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleDescargarReporte}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-[#1b2a4a] border border-slate-300 text-sm font-semibold rounded-lg shadow-xs transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            Descargar reporte
+          </button>
+
+          <button
+            type="button"
+            onClick={handleAbrirAlta}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1b2a4a] hover:bg-[#243761] text-white text-sm font-semibold rounded-lg shadow-xs transition-colors cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            Crear Docente
+          </button>
+        </div>
       </div>
 
       {/* Mensaje de feedback */}
@@ -417,18 +671,31 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
             {totalTitulares} <span className="text-sm font-medium text-slate-400">/ {totalSuplentes}</span>
           </div>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Inactivos / Baja
+        <button
+          type="button"
+          onClick={() => setModalAusentesAbierto(true)}
+          className="bg-white rounded-xl border border-slate-200 hover:border-amber-300 hover:shadow-md p-4 shadow-xs text-left transition-all cursor-pointer group"
+          title="Ver detalle de docentes ausentes"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-700 transition-colors">
+              Ausentes
+            </span>
+            <CalendarX2 className="w-4 h-4 text-rose-500 shrink-0" />
           </div>
-          <div className="text-2xl font-bold text-rose-600 mt-1">{totalInactivos}</div>
-        </div>
+          <div className="flex items-baseline justify-between gap-2 mt-1">
+            <span className="text-2xl font-bold text-rose-600">{ausentesGridRows.length}</span>
+            <span className="text-[11px] font-medium text-slate-500 group-hover:text-[#1b2a4a]">
+              {docentesConAusenciasCount} docente{docentesConAusenciasCount === 1 ? '' : 's'} · Ver grilla
+            </span>
+          </div>
+        </button>
       </div>
 
       {/* Barra de Filtros */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="lg:col-span-2 relative">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-4 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="sm:col-span-2 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -440,8 +707,50 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
           </div>
 
           <select
+            value={filtroCurso}
+            onChange={(e) => setFiltroCurso(e.target.value)}
+            aria-label="Filtrar por Curso"
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+          >
+            <option value="Todos">Curso: Todos</option>
+            {opcionesCurso.map((curso) => (
+              <option key={curso} value={curso}>
+                {curso}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filtroTurno}
+            onChange={(e) => setFiltroTurno(e.target.value)}
+            aria-label="Filtrar por Turno"
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+          >
+            <option value="Todos">Turno: Todos</option>
+            <option value="Mañana">Mañana</option>
+            <option value="Tarde">Tarde</option>
+          </select>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+          <select
+            value={filtroMateria}
+            onChange={(e) => setFiltroMateria(e.target.value)}
+            aria-label="Filtrar por Materia"
+            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+          >
+            <option value="Todas">Materia: Todas</option>
+            {opcionesMateria.map((materia) => (
+              <option key={materia} value={materia}>
+                {materia}
+              </option>
+            ))}
+          </select>
+
+          <select
             value={filtroCategoria}
             onChange={(e) => setFiltroCategoria(e.target.value)}
+            aria-label="Filtrar por Categoría"
             className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           >
             <option value="Todas">Categoría: Todas</option>
@@ -450,25 +759,28 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
           </select>
 
           <select
-            value={filtroTurno}
-            onChange={(e) => setFiltroTurno(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-          >
-            <option value="Todos">Turno: Todos</option>
-            <option value="Mañana">Mañana</option>
-            <option value="Tarde">Tarde</option>
-            <option value="Noche">Noche</option>
-          </select>
-
-          <select
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value)}
+            aria-label="Filtrar por Estado"
             className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           >
             <option value="Todos">Estado: Todos</option>
             <option value="Activo">Activo</option>
             <option value="Inactivo">Inactivo</option>
           </select>
+
+          <div className="flex justify-end">
+            {hayFiltrosActivos && (
+              <button
+                type="button"
+                onClick={handleLimpiarFiltros}
+                className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-3 py-2 text-xs font-semibold text-slate-600 hover:text-[#1b2a4a] bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Limpiar filtros
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -588,7 +900,7 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
                           <Pencil className="w-3.5 h-3.5" />
                         </button>
 
-                        {esDirector && (
+                        {esDirector ? (
                           <>
                             {d.estado === 'Activo' ? (
                               <button
@@ -620,7 +932,24 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
                               </>
                             )}
                           </>
-                        )}
+                        ) : esNoDocente && d.estado === 'Activo' ? (
+                          pendientesBajaIds.has(d._id) ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-semibold border border-amber-200">
+                              <Lock className="w-3 h-3" />
+                              Baja pendiente
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setSolicitudBajaObjetivo(d)}
+                              title="Solicitar baja lógica al Director"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px] border border-amber-200 transition-colors cursor-pointer"
+                            >
+                              <UserX className="w-3 h-3" />
+                              <span>Solicitar Baja</span>
+                            </button>
+                          )
+                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -843,7 +1172,6 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
                   >
                     <option value="Mañana">Mañana</option>
                     <option value="Tarde">Tarde</option>
-                    <option value="Noche">Noche</option>
                   </select>
                 </div>
 
@@ -991,6 +1319,114 @@ export const AbmDocentesView: React.FC<AbmDocentesViewProps> = ({ usuario }) => 
           </div>
         </div>
       )}
+
+      {/* Modal Grilla de Docentes Ausentes */}
+      {modalAusentesAbierto && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 bg-[#1b2a4a] text-white flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="text-base font-bold flex items-center gap-2">
+                  <CalendarX2 className="w-4 h-4 text-amber-300" />
+                  Docentes Ausentes
+                </h3>
+                <p className="text-[11px] text-white/75 mt-0.5">
+                  Detalle de ausencias registradas con motivo, materia y curso asignado ({ausentesGridRows.length} registros · {docentesConAusenciasCount} docente{docentesConAusenciasCount === 1 ? '' : 's'}).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalAusentesAbierto(false)}
+                className="p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="overflow-auto flex-1">
+              {ausentesGridRows.length === 0 ? (
+                <div className="py-14 px-6 text-center text-sm text-slate-500">
+                  No se registran docentes ausentes en este momento.
+                </div>
+              ) : (
+                <table className="w-full text-left border-collapse">
+                  <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="py-3 px-4 whitespace-nowrap">Docente</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Fecha</th>
+                      <th className="py-3 px-4">Motivo</th>
+                      <th className="py-3 px-4">Materia</th>
+                      <th className="py-3 px-4">Curso</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                    {ausentesGridRows.map((fila) => (
+                      <tr key={fila.id} className="hover:bg-slate-50/80">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="font-semibold text-slate-900">{fila.docenteNombre}</div>
+                          <div className="text-[10px] text-slate-500 font-mono">
+                            {fila.legajo} · DNI {fila.dni}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px]">
+                          {fila.fecha}
+                        </td>
+                        <td className="py-3 px-4 min-w-[200px]">
+                          <div className="text-slate-800">{fila.motivo}</div>
+                          <span
+                            className={`inline-flex items-center mt-1 px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                              fila.justificada
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                            }`}
+                          >
+                            {fila.justificada ? 'Justificada' : 'Injustificada'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-medium text-slate-800">{fila.materia}</td>
+                        <td className="py-3 px-4 text-slate-700">{fila.curso}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setModalAusentesAbierto(false)}
+                className="px-4 py-2 text-sm font-semibold text-white bg-[#1b2a4a] hover:bg-[#243761] rounded-lg transition-colors cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Solicitud de Baja Lógica (No Docente -> Director) */}
+      <SolicitarBajaModal
+        abierto={Boolean(solicitudBajaObjetivo)}
+        objetivoTipo="Docente"
+        objetivoId={solicitudBajaObjetivo?._id || ''}
+        objetivoTitulo={
+          solicitudBajaObjetivo
+            ? `${solicitudBajaObjetivo.apellido}, ${solicitudBajaObjetivo.nombre} (DNI ${solicitudBajaObjetivo.dni})`
+            : ''
+        }
+        objetivoDetalle={
+          solicitudBajaObjetivo
+            ? `${solicitudBajaObjetivo.legajo || ''} · ${solicitudBajaObjetivo.area_materia || ''}`.trim()
+            : ''
+        }
+        onClose={() => setSolicitudBajaObjetivo(null)}
+        onSuccess={(msg) => {
+          setMensaje({ tipo: 'exito', texto: msg });
+          cargarPendientesBaja();
+        }}
+      />
     </div>
   );
 };
+

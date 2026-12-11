@@ -9,6 +9,7 @@ import {
   obtenerReportesDirectivo,
   obtenerNotificacionesInasistencias,
   resolverSolicitudInasistencia,
+  obtenerAlertasTempranasDirectivas,
 } from '../controllers/directorController.js';
 import { autenticarJWT, autorizarRoles } from '../middleware/authMiddleware.js';
 
@@ -18,6 +19,11 @@ router.use(autenticarJWT);
 
 router.get('/resumen', autorizarRoles('Director', 'Admin'), obtenerResumenDirectivo);
 router.get('/reportes', autorizarRoles('Director', 'Admin'), obtenerReportesDirectivo);
+router.get(
+  '/alertas-tempranas',
+  autorizarRoles('Director', 'Admin'),
+  obtenerAlertasTempranasDirectivas
+);
 router.get(
   '/notificaciones-inasistencias',
   autorizarRoles('Director', 'Admin'),

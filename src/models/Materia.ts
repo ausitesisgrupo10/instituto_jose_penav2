@@ -34,26 +34,44 @@ const MateriaSchema = new Schema<IMateriaDocument>(
       type: String,
       required: [true, 'El nombre de la materia es obligatorio.'],
       trim: true,
+      minlength: [2, 'El nombre de la materia debe tener al menos 2 caracteres.'],
+      maxlength: [120, 'El nombre de la materia no puede superar los 120 caracteres.'],
     },
     seccion_id: {
       type: Schema.Types.ObjectId,
       ref: 'Seccion',
       required: [true, 'La sección asignada es obligatoria.'],
+      index: true,
     },
     docente_id: {
       type: Schema.Types.ObjectId,
       ref: 'User',
       required: [true, 'El docente a cargo es obligatorio.'],
+      index: true,
     },
     programa_url: {
       type: String,
       default: '',
+      trim: true,
+      maxlength: [1000, 'La URL del programa no puede superar los 1000 caracteres.'],
     },
     horarios: [
       {
-        dia: { type: String, required: true },
-        hora_inicio: { type: String, required: true },
-        hora_fin: { type: String, required: true },
+        dia: {
+          type: String,
+          required: true,
+          enum: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
+        },
+        hora_inicio: {
+          type: String,
+          required: true,
+          match: [/^([01]\d|2[0-3]):([0-5]\d)$/, 'hora_inicio debe tener formato HH:mm'],
+        },
+        hora_fin: {
+          type: String,
+          required: true,
+          match: [/^([01]\d|2[0-3]):([0-5]\d)$/, 'hora_fin debe tener formato HH:mm'],
+        },
         duracion_modulo: {
           type: String,
           enum: ['40 min', '2 hs', '1 módulo'],
@@ -67,6 +85,8 @@ const MateriaSchema = new Schema<IMateriaDocument>(
     collection: 'materias',
   }
 );
+
+MateriaSchema.index({ seccion_id: 1, nombre_materia: 1 });
 
 export const Materia: mongoose.Model<IMateriaDocument> =
   mongoose.models.Materia || mongoose.model<IMateriaDocument>('Materia', MateriaSchema);

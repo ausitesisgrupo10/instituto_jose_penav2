@@ -25,17 +25,20 @@ const SeccionSchema = new Schema<ISeccionDocument>(
       type: String,
       required: [true, 'El nombre de la sección es obligatorio.'],
       trim: true,
+      maxlength: [40, 'El nombre de la sección no puede superar los 40 caracteres.'],
     },
     curso_id: {
       type: Schema.Types.ObjectId,
       ref: 'Curso',
       required: [true, 'El ID del curso es obligatorio.'],
+      index: true,
     },
     turno: {
       type: String,
       required: [true, 'El turno es obligatorio.'],
       enum: ['Mañana', 'Tarde', 'Noche'],
       default: 'Mañana',
+      index: true,
     },
   },
   {
@@ -43,6 +46,8 @@ const SeccionSchema = new Schema<ISeccionDocument>(
     collection: 'secciones',
   }
 );
+
+SeccionSchema.index({ curso_id: 1, nombre_seccion: 1, turno: 1 }, { unique: true });
 
 export const Seccion: mongoose.Model<ISeccionDocument> =
   mongoose.models.Seccion || mongoose.model<ISeccionDocument>('Seccion', SeccionSchema);

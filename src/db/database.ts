@@ -11,7 +11,10 @@ import path from 'path';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { User } from '../models/User.js';
-import { sembrarDatasetCompleto } from './seedDataset.js';
+import {
+  asegurarUsuariosBaseAdicionales,
+  sembrarDatasetCompleto,
+} from './seedDataset.js';
 
 let mongoMemoryServer: MongoMemoryServer | null = null;
 let shutdownHooksRegistered = false;
@@ -194,6 +197,21 @@ export async function conectarBD(): Promise<void> {
     console.log('🌱 Colección de usuarios vacía (countDocuments === 0). Ejecutando seeding inicial...');
     await sembrarDatasetCompleto({ forzarLimpieza: false });
   } else {
+    const tutorActualizado = await User.findOneAndUpdate(
+      { dni: '25123456', nombre: 'Guillermo', apellido: 'Estudiante' },
+      {
+        $set: {
+          nombre: 'Tutor/Padre',
+          apellido: 'Jorge',
+          'perfil_metadata.email': 'tutorpadre.jorge@josepena.edu.ar',
+        },
+      },
+      { new: true }
+    );
+    if (tutorActualizado) {
+      console.log('🔄 Usuario tutor DNI 25123456 actualizado a "Tutor/Padre Jorge" preservando sus vínculos.');
+    }
+    await asegurarUsuariosBaseAdicionales();
     console.log(
       `ℹ️ Base de datos ya inicializada (${conteoUsuarios} usuarios). Se omite el seeding para preservar los datos existentes.`
     );
