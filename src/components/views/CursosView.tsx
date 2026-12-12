@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { ICurso } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 
 export const CursosView: React.FC = () => {
   const [cursos, setCursos] = useState<ICurso[]>([]);
@@ -175,15 +176,16 @@ export const CursosView: React.FC = () => {
 
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">Nivel Educativo</label>
-            <select
+            <ComboBox
               value={nivel}
               onChange={(e) => setNivel(e.target.value as any)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              aria-label="Nivel Educativo"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
             >
               <option value="Inicial">Inicial</option>
               <option value="Primario">Primario</option>
               <option value="Secundario">Secundario</option>
-            </select>
+            </ComboBox>
           </div>
 
           <div className="pt-4 flex justify-end gap-2 border-t border-slate-100">

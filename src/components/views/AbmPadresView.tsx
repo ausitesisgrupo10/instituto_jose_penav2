@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { IUser } from '../../types.js';
 import { SolicitarBajaModal } from '../SolicitarBajaModal.js';
+import { ComboBox } from '../ComboBox.js';
 import { DIRECTOR_NOTIF_EVENT, SOLICITUD_BAJA_EVENT } from '../DirectorNotificacionesBell.js';
 
 interface AlumnoAsignadoResumen {
@@ -531,15 +532,16 @@ export const AbmPadresView: React.FC<AbmPadresViewProps> = ({ usuario }) => {
             />
           </div>
 
-          <select
+          <ComboBox
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value)}
-            className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+            aria-label="Filtrar por estado"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
           >
             <option value="Todos">Todos los Estados</option>
             <option value="Activo">Activo</option>
             <option value="Inactivo">Inactivo (Baja)</option>
-          </select>
+          </ComboBox>
         </div>
 
         <div className="overflow-x-auto">
@@ -863,16 +865,17 @@ export const AbmPadresView: React.FC<AbmPadresViewProps> = ({ usuario }) => {
                     Estado
                   </label>
                   {esDirector ? (
-                    <select
+                    <ComboBox
                       value={form.estado}
                       onChange={(e) =>
                         setForm({ ...form, estado: e.target.value as 'Activo' | 'Inactivo' })
                       }
+                      aria-label="Estado del Padre o Tutor"
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                     >
                       <option value="Activo">Activo</option>
                       <option value="Inactivo">Inactivo</option>
-                    </select>
+                    </ComboBox>
                   ) : (
                     <div>
                       <input
@@ -906,16 +909,17 @@ export const AbmPadresView: React.FC<AbmPadresViewProps> = ({ usuario }) => {
 
                   <div className="flex items-center gap-2 shrink-0">
                     <label className="text-[11px] font-bold uppercase text-slate-500">Vínculo:</label>
-                    <select
+                    <ComboBox
                       value={form.tipo_vinculo}
                       onChange={(e) => setForm({ ...form, tipo_vinculo: e.target.value })}
-                      className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                      aria-label="Vínculo"
+                      className="w-36 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                     >
                       <option value="Padre">Padre</option>
                       <option value="Madre">Madre</option>
                       <option value="Tutor Legal">Tutor Legal</option>
                       <option value="Encargado">Encargado</option>
-                    </select>
+                    </ComboBox>
                   </div>
                 </div>
 
@@ -962,10 +966,11 @@ export const AbmPadresView: React.FC<AbmPadresViewProps> = ({ usuario }) => {
                       O Seleccionar de la Nómina de Alumnos
                     </label>
                     <div className="flex gap-1.5">
-                      <select
+                      <ComboBox
                         value={alumnoSelectDni}
                         onChange={(e) => setAlumnoSelectDni(e.target.value)}
-                        className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+                        aria-label="Seleccionar alumno por DNI"
+                        className="flex-1 w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                       >
                         <option value="">-- Seleccionar alumno por DNI --</option>
                         {alumnos.map((a) => {
@@ -987,7 +992,7 @@ export const AbmPadresView: React.FC<AbmPadresViewProps> = ({ usuario }) => {
                             </option>
                           );
                         })}
-                      </select>
+                      </ComboBox>
                       <button
                         type="button"
                         onClick={() => agregarAlumnoPorDni(alumnoSelectDni)}

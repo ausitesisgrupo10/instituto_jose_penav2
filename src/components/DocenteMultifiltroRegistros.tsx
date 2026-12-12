@@ -28,6 +28,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import { exportarRegistrosDocenteAPdf } from '../utils/pdfRegistrosDocente.js';
+import { ComboBox } from './ComboBox.js';
 import { exportarEstudiantesMultifiltroAPdf } from '../utils/pdfConsolidadoInstitucional.js';
 import { validarRangoFechas } from '../utils/dateRangeFilter.js';
 import { evaluarEstadoPromedio } from '../utils/estadoPromedio.js';
@@ -763,13 +764,14 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
             <label htmlFor="mf-curso" className="block text-xs font-bold text-slate-600 mb-1.5">
               Curso
             </label>
-            <select
+            <ComboBox
               id="mf-curso"
               value={curso}
               onChange={(e) => {
                 setCurso(e.target.value);
                 setDivision('');
               }}
+              placeholder="Buscar curso..."
               className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">Todos los cursos</option>
@@ -778,7 +780,7 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
                   {cNombre}
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           {/* División */}
@@ -786,10 +788,11 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
             <label htmlFor="mf-division" className="block text-xs font-bold text-slate-600 mb-1.5">
               División
             </label>
-            <select
+            <ComboBox
               id="mf-division"
               value={division}
               onChange={(e) => setDivision(e.target.value)}
+              placeholder="Buscar división..."
               className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">Todas las divisiones</option>
@@ -798,7 +801,7 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
                   {div}
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           {/* Turno (sin Turno Noche) */}
@@ -806,10 +809,11 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
             <label htmlFor="mf-turno" className="block text-xs font-bold text-slate-600 mb-1.5">
               Turno
             </label>
-            <select
+            <ComboBox
               id="mf-turno"
               value={turno}
               onChange={(e) => setTurno(e.target.value)}
+              placeholder="Buscar turno..."
               className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">Todos los turnos</option>
@@ -818,7 +822,7 @@ export const DocenteMultifiltroRegistros: React.FC<DocenteMultifiltroRegistrosPr
                   {t}
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           {/* Apellido */}

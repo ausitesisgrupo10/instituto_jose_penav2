@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { IMateria, ISeccion, IUser } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 
 export const MateriasView: React.FC = () => {
   const [materias, setMaterias] = useState<IMateria[]>([]);
@@ -235,10 +236,11 @@ export const MateriasView: React.FC = () => {
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Sección Asignada
             </label>
-            <select
+            <ComboBox
               value={seccionId}
               onChange={(e) => setSeccionId(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              aria-label="Sección Asignada"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               required
             >
               <option value="">Seleccione Sección...</option>
@@ -250,17 +252,18 @@ export const MateriasView: React.FC = () => {
                   </option>
                 );
               })}
-            </select>
+            </ComboBox>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Docente a Cargo
             </label>
-            <select
+            <ComboBox
               value={docenteId}
               onChange={(e) => setDocenteId(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              aria-label="Docente a Cargo"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               required
             >
               <option value="">Seleccione Docente...</option>
@@ -269,7 +272,7 @@ export const MateriasView: React.FC = () => {
                   {doc.apellido}, {doc.nombre} (DNI: {doc.dni})
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           <div>

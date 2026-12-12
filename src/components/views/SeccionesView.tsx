@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { ICurso, ISeccion } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 
 export const SeccionesView: React.FC = () => {
   const [secciones, setSecciones] = useState<ISeccion[]>([]);
@@ -199,10 +200,11 @@ export const SeccionesView: React.FC = () => {
 
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">Curso Asignado</label>
-            <select
+            <ComboBox
               value={cursoId}
               onChange={(e) => setCursoId(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              aria-label="Curso Asignado"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               required
             >
               <option value="">Seleccione un curso...</option>
@@ -211,20 +213,21 @@ export const SeccionesView: React.FC = () => {
                   {c.nombre_curso} ({c.nivel})
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">Turno</label>
-            <select
+            <ComboBox
               value={turno}
               onChange={(e) => setTurno(e.target.value as any)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              aria-label="Turno"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
             >
               <option value="Mañana">Mañana</option>
               <option value="Tarde">Tarde</option>
               <option value="Noche">Noche</option>
-            </select>
+            </ComboBox>
           </div>
 
           <div className="pt-4 flex justify-end gap-2 border-t border-slate-100">

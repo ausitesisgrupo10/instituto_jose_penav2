@@ -15,6 +15,7 @@ import {
   IUser,
 } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 import { SolicitarBajaModal } from '../SolicitarBajaModal.js';
 import { DocenteRegistrosSancionesPanel } from '../DocenteRegistrosSancionesPanel.js';
 import {
@@ -825,7 +826,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
               <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Tipo de Registro
               </label>
-              <select
+              <ComboBox
                 value={tipoFiltro}
                 onChange={(e) => setTipoFiltro(e.target.value)}
                 className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
@@ -834,7 +835,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                 <option value="nota">Calificaciones (Notas)</option>
                 <option value="inasistencia">Inasistencias</option>
                 <option value="sancion">Sanciones</option>
-              </select>
+              </ComboBox>
             </div>
 
             {/* Filtro por Curso y Sección */}
@@ -842,7 +843,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
               <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Curso y Sección
               </label>
-              <select
+              <ComboBox
                 value={cursoSeccionFiltro}
                 onChange={(e) => setCursoSeccionFiltro(e.target.value)}
                 className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
@@ -853,7 +854,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                     {cs}
                   </option>
                 ))}
-              </select>
+              </ComboBox>
             </div>
 
             {/* Filtro por Alumno (DNI + Buscar para No Docente, desplegable para otros roles) */}
@@ -911,7 +912,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                   Alumno Específico
                 </label>
-                <select
+                <ComboBox
                   value={alumnoFiltro}
                   onChange={(e) => setAlumnoFiltro(e.target.value)}
                   className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
@@ -922,7 +923,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                       {a.apellido}, {a.nombre} (DNI: {a.dni})
                     </option>
                   ))}
-                </select>
+                </ComboBox>
               </div>
             )}
 
@@ -1245,7 +1246,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Alumno
             </label>
-            <select
+            <ComboBox
               value={alumnoIdModal}
               onChange={(e) => {
                 const nuevoAluId = e.target.value;
@@ -1264,7 +1265,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                   {a.apellido}, {a.nombre} (DNI: {a.dni})
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           {esNoDocente ? (
@@ -1313,7 +1314,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                 Materia
               </label>
-              <select
+              <ComboBox
                 value={materiaIdModal}
                 onChange={(e) => setMateriaIdModal(e.target.value)}
                 disabled={modoEdicion}
@@ -1330,7 +1331,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                     </option>
                   );
                 })}
-              </select>
+              </ComboBox>
             </div>
           )}
 
@@ -1339,7 +1340,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                 Tipo
               </label>
-              <select
+              <ComboBox
                 value={tipoModal}
                 onChange={(e) => {
                   const nuevoTipo = e.target.value as 'nota' | 'inasistencia' | 'sancion';
@@ -1355,7 +1356,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                 <option value="nota">Calificación (Nota)</option>
                 <option value="inasistencia">Inasistencia / Asistencia (RN-02)</option>
                 <option value="sancion">Sanción Disciplinaria (RN-03)</option>
-              </select>
+              </ComboBox>
             </div>
 
             {tipoModal === 'nota' && (
@@ -1363,7 +1364,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                   Trimestre
                 </label>
-                <select
+                <ComboBox
                   value={trimestreModal}
                   onChange={(e) => setTrimestreModal(Number(e.target.value))}
                   className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
@@ -1371,7 +1372,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                   <option value={1}>1° Trimestre</option>
                   <option value={2}>2° Trimestre</option>
                   <option value={3}>3° Trimestre</option>
-                </select>
+                </ComboBox>
               </div>
             )}
           </div>
@@ -1382,7 +1383,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                   Tipología Reglamentaria (RN-02)
                 </label>
-                <select
+                <ComboBox
                   value={tipologiaModal}
                   onChange={(e) => {
                     const tip = e.target.value as TipologiaAsistenciaRN02;
@@ -1396,7 +1397,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                       {t.etiquetaCorta}
                     </option>
                   ))}
-                </select>
+                </ComboBox>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
@@ -1443,7 +1444,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                       Nivel de Gravedad AEC (RN-03)
                     </label>
-                    <select
+                    <ComboBox
                       value={cfgModal.gravedad}
                       onChange={(e) => {
                         const nueva = e.target.value as GravedadSancion;
@@ -1465,7 +1466,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                           {n.etiquetaCorta}
                         </option>
                       ))}
-                    </select>
+                    </ComboBox>
                   </div>
 
                   <div className={`p-3 rounded-lg border text-[11px] space-y-1 ${cfgModal.alertCardClass}`}>
@@ -1514,7 +1515,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                           Estado Notificación / Firma Tutor
                         </label>
-                        <select
+                        <ComboBox
                           value={estadoNotificacionModal}
                           onChange={(e) =>
                             setEstadoNotificacionModal(e.target.value as EstadoNotificacionSancion)
@@ -1526,14 +1527,14 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                               {est}
                             </option>
                           ))}
-                        </select>
+                        </ComboBox>
                       </div>
                       {cfgModal.requiereGabinetePsicopedagogico && (
                         <div>
                           <label className="block text-xs font-bold text-[#842029] uppercase tracking-wide mb-1">
                             Gabinete Psicopedagógico
                           </label>
-                          <select
+                          <ComboBox
                             value={
                               intervencionGabineteEstadoModal === 'No requerida'
                                 ? 'Pendiente de intervención'
@@ -1553,7 +1554,7 @@ export const RegistrosView: React.FC<RegistrosViewProps> = ({ usuario }) => {
                                 </option>
                               )
                             )}
-                          </select>
+                          </ComboBox>
                         </div>
                       )}
                     </div>

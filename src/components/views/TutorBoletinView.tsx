@@ -28,6 +28,7 @@ import {
 import { IUser } from '../../types.js';
 import { exportarLibretaTutorAPdf } from '../../utils/pdfBoletinEstudiante.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 import { validarRangoFechas } from '../../utils/dateRangeFilter.js';
 import { evaluarEstadoPromedio } from '../../utils/estadoPromedio.js';
 import { AlertaPromedioBajoBanner } from '../AlertaPromedioBajoBanner.js';
@@ -569,10 +570,11 @@ export const TutorBoletinView: React.FC<TutorBoletinViewProps> = () => {
             >
               Materia
             </label>
-            <select
+            <ComboBox
               id="tutor-filtro-materia"
               value={materiaDraft}
               onChange={(e) => setMateriaDraft(e.target.value)}
+              placeholder="Buscar materia..."
               className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 cursor-pointer"
             >
               <option value="">Todas las materias</option>
@@ -581,7 +583,7 @@ export const TutorBoletinView: React.FC<TutorBoletinViewProps> = () => {
                   {m}
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           <div>
@@ -591,10 +593,11 @@ export const TutorBoletinView: React.FC<TutorBoletinViewProps> = () => {
             >
               Curso
             </label>
-            <select
+            <ComboBox
               id="tutor-filtro-curso"
               value={cursoDraft}
               onChange={(e) => setCursoDraft(e.target.value)}
+              placeholder="Buscar curso..."
               className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 cursor-pointer"
             >
               <option value="">Todos los cursos</option>
@@ -603,7 +606,7 @@ export const TutorBoletinView: React.FC<TutorBoletinViewProps> = () => {
                   {c}
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           <div>

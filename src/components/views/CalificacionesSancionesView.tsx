@@ -33,6 +33,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
+import { ComboBox } from '../ComboBox.js';
 import {
   CondicionNota,
   EstadoNotificacionSancion,
@@ -1472,7 +1473,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
               <label htmlFor="dir-trimestre" className="block text-[11px] font-semibold text-slate-600 mb-1">
                 Trimestre
               </label>
-              <select
+              <ComboBox
                 id="dir-trimestre"
                 value={trimestreFiltro}
                 onChange={(e) => setTrimestreFiltro(e.target.value as any)}
@@ -1482,7 +1483,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                 <option value="1">1° Trimestre</option>
                 <option value="2">2° Trimestre</option>
                 <option value="3">3° Trimestre</option>
-              </select>
+              </ComboBox>
             </div>
 
             {/* Curso y Sección */}
@@ -1490,7 +1491,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
               <label htmlFor="dir-curso" className="block text-[11px] font-semibold text-slate-600 mb-1">
                 Curso y Sección
               </label>
-              <select
+              <ComboBox
                 id="dir-curso"
                 value={cursoSeccionFiltro}
                 onChange={(e) => setCursoSeccionFiltro(e.target.value)}
@@ -1502,7 +1503,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                     {cs}
                   </option>
                 ))}
-              </select>
+              </ComboBox>
             </div>
 
             {/* Turno */}
@@ -1510,7 +1511,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
               <label htmlFor="dir-turno" className="block text-[11px] font-semibold text-slate-600 mb-1">
                 Turno
               </label>
-              <select
+              <ComboBox
                 id="dir-turno"
                 value={turnoFiltro}
                 onChange={(e) => setTurnoFiltro(e.target.value as any)}
@@ -1519,7 +1520,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                 <option value="todos">Todos</option>
                 <option value="Mañana">Mañana</option>
                 <option value="Tarde">Tarde</option>
-              </select>
+              </ComboBox>
             </div>
 
             {/* Filtrar por DNI del Estudiante */}
@@ -2043,7 +2044,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Estudiante</label>
-              <select
+              <ComboBox
                 value={alumnoIdModal}
                 onChange={(e) => setAlumnoIdModal(e.target.value)}
                 disabled={modoEdicion}
@@ -2056,13 +2057,13 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                     {a.apellido}, {a.nombre} ({a.dni})
                   </option>
                 ))}
-              </select>
+              </ComboBox>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 {tipoModal === 'nota' ? 'Materia' : 'Materia / Espacio de Referencia'}
               </label>
-              <select
+              <ComboBox
                 value={materiaIdModal}
                 onChange={(e) => setMateriaIdModal(e.target.value)}
                 disabled={modoEdicion}
@@ -2075,7 +2076,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                     {m.nombre_materia}
                   </option>
                 ))}
-              </select>
+              </ComboBox>
             </div>
           </div>
 
@@ -2086,7 +2087,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Trimestre
                   </label>
-                  <select
+                  <ComboBox
                     value={trimestreModal}
                     onChange={(e) => setTrimestreModal(Number(e.target.value))}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800"
@@ -2094,13 +2095,13 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                     <option value={1}>1° Trimestre</option>
                     <option value={2}>2° Trimestre</option>
                     <option value={3}>3° Trimestre</option>
-                  </select>
+                  </ComboBox>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Tipo de Evaluación
                   </label>
-                  <select
+                  <ComboBox
                     value={tipoEvaluacionModal}
                     onChange={(e) => setTipoEvaluacionModal(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800"
@@ -2110,7 +2111,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                         {t}
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -2191,7 +2192,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
                         Nivel de Gravedad (RN-03 · AEC)
                       </label>
-                      <select
+                      <ComboBox
                         value={cfgModal.gravedad}
                         onChange={(e) => {
                           const nueva = e.target.value as GravedadSancion;
@@ -2212,7 +2213,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                             {n.etiquetaCorta}
                           </option>
                         ))}
-                      </select>
+                      </ComboBox>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -2295,7 +2296,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                           ? 'Estado de Notificación y Firma del Tutor (Obligatoria)'
                           : 'Estado de Notificación'}
                       </label>
-                      <select
+                      <ComboBox
                         value={estadoNotificacionModal}
                         onChange={(e) =>
                           setEstadoNotificacionModal(e.target.value as EstadoNotificacionSancion)
@@ -2307,7 +2308,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                             {est}
                           </option>
                         ))}
-                      </select>
+                      </ComboBox>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -2332,7 +2333,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                           <label className="block text-[11px] font-semibold text-[#842029] mb-1">
                             Estado de Intervención del Gabinete
                           </label>
-                          <select
+                          <ComboBox
                             value={
                               intervencionGabineteEstadoModal === 'No requerida'
                                 ? 'Pendiente de intervención'
@@ -2352,7 +2353,7 @@ export const CalificacionesSancionesView: React.FC<CalificacionesSancionesViewPr
                                 </option>
                               )
                             )}
-                          </select>
+                          </ComboBox>
                         </div>
                         <div>
                           <label className="block text-[11px] font-semibold text-[#842029] mb-1">

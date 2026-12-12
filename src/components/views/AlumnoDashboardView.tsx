@@ -9,6 +9,7 @@ import { FileText, Search, RotateCcw, Eye, AlertTriangle, CalendarX, AlertCircle
 import { IUser } from '../../types.js';
 import { exportarBoletinEstudianteAPdf } from '../../utils/pdfBoletinEstudiante.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 import { validarRangoFechas } from '../../utils/dateRangeFilter.js';
 import { evaluarEstadoPromedio } from '../../utils/estadoPromedio.js';
 import { AlertaPromedioBajoBanner } from '../AlertaPromedioBajoBanner.js';
@@ -509,10 +510,11 @@ export const AlumnoDashboardView: React.FC<AlumnoDashboardViewProps> = () => {
             >
               Materia
             </label>
-            <select
+            <ComboBox
               id="filtro-materia-alumno"
               value={filtroMateriaDraft}
               onChange={(e) => setFiltroMateriaDraft(e.target.value)}
+              placeholder="Buscar materia..."
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-[#582EEF]/25 cursor-pointer"
             >
               <option value="">Todas las materias</option>
@@ -521,7 +523,7 @@ export const AlumnoDashboardView: React.FC<AlumnoDashboardViewProps> = () => {
                   {m.materia}
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           <div>
@@ -531,17 +533,18 @@ export const AlumnoDashboardView: React.FC<AlumnoDashboardViewProps> = () => {
             >
               Trimestre
             </label>
-            <select
+            <ComboBox
               id="filtro-trimestre-alumno"
               value={filtroTrimestreDraft}
               onChange={(e) => setFiltroTrimestreDraft(e.target.value as '' | '1' | '2' | '3')}
+              placeholder="Buscar trimestre..."
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-[#582EEF]/25 cursor-pointer"
             >
               <option value="">Todos los trimestres</option>
               <option value="1">1° Trimestre</option>
               <option value="2">2° Trimestre</option>
               <option value="3">3° Trimestre</option>
-            </select>
+            </ComboBox>
           </div>
 
           <div>

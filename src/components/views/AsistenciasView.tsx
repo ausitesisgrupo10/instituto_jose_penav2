@@ -4,10 +4,11 @@
  * @reglaDeNegocio Incluye selector por calendario, marcación rápida (Presente en verde #d1e7dd / #0f5132, Ausente en rojo #f8d7da / #842029) y edición de comentarios.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CheckCircle2, XCircle, Clock, FileText, Image as ImageIcon, Download, AlertCircle, Search, X, ChevronDown } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Bell, CheckCircle2, XCircle, Clock, FileText, Image as ImageIcon, Download, AlertCircle, Search, X } from 'lucide-react';
 import { IAsistencia, IUser } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 import { DIRECTOR_NOTIF_EVENT, SolicitudInasistenciaItem } from '../DirectorNotificacionesBell.js';
 import { PRECEPTORIA_NOTIF_EVENT } from '../PreceptoriaNotificacionesBell.js';
 import { validarRangoFechas } from '../../utils/dateRangeFilter.js';
@@ -68,8 +69,6 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
   const [fechaHasta, setFechaHasta] = useState<string>(hoyInicial);
   const [errorFechas, setErrorFechas] = useState<string | null>(null);
   const [filtroTipoPersona, setFiltroTipoPersona] = useState<string>('todos');
-  const [rolMenuAbierto, setRolMenuAbierto] = useState<boolean>(false);
-  const rolDropdownRef = useRef<HTMLDivElement | null>(null);
   const [busqueda, setBusqueda] = useState<string>('');
 
   // Estado de Modal (Crear / Editar)
@@ -171,25 +170,6 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
     window.addEventListener(DIRECTOR_NOTIF_EVENT, onUpdated);
     return () => window.removeEventListener(DIRECTOR_NOTIF_EVENT, onUpdated);
   }, [esDirector, cargarSolicitudesPendientes]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (rolDropdownRef.current && !rolDropdownRef.current.contains(event.target as Node)) {
-        setRolMenuAbierto(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setRolMenuAbierto(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
 
   const handleResolverSolicitud = async (
     id: string,
@@ -519,14 +499,12 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
     });
   }, [asistencias, personas, busqueda]);
 
-  const OPCIONES_ROL: { value: 'Alumno' | 'Docente' | 'No Docente'; label: string }[] = [
+  const OPCIONES_ROL: { value: 'todos' | 'Alumno' | 'Docente' | 'No Docente'; label: string }[] = [
+    { value: 'todos', label: 'Todos los roles' },
     { value: 'Alumno', label: 'Estudiantes' },
     { value: 'Docente', label: 'Docentes' },
     { value: 'No Docente', label: 'No docentes' },
   ];
-
-  const etiquetaRolActual =
-    OPCIONES_ROL.find((op) => op.value === filtroTipoPersona)?.label || 'Rol';
 
   const etiquetaRangoFechas =
     fechaDesde && fechaHasta
@@ -820,78 +798,20 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
               )}
             </div>
 
-            {/* Desplegable Rol: solo lista Estudiantes, Docentes y No docentes */}
-            <div className="relative sm:w-56 shrink-0" ref={rolDropdownRef}>
-              <button
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded={rolMenuAbierto}
+            {/* ComboBox Rol buscable */}
+            <div className="sm:w-56 shrink-0">
+              <ComboBox
+                value={filtroTipoPersona}
+                onChange={(e) => setFiltroTipoPersona(e.target.value)}
                 aria-label="Filtrar por rol"
-                onClick={() => setRolMenuAbierto((prev) => !prev)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 flex items-center justify-between gap-2 cursor-pointer"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
               >
-                <span className={filtroTipoPersona === 'todos' ? 'text-slate-600' : 'font-semibold text-slate-900'}>
-                  {etiquetaRolActual}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  {filtroTipoPersona !== 'todos' && (
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Limpiar filtro de rol"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setFiltroTipoPersona('todos');
-                        setRolMenuAbierto(false);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setFiltroTipoPersona('todos');
-                          setRolMenuAbierto(false);
-                        }
-                      }}
-                      className="p-0.5 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-700"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </span>
-                  )}
-                  <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${rolMenuAbierto ? 'rotate-180' : ''}`} />
-                </span>
-              </button>
-
-              {rolMenuAbierto && (
-                <div
-                  role="listbox"
-                  aria-label="Opciones de rol"
-                  className="absolute right-0 left-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-30 py-1"
-                >
-                  {OPCIONES_ROL.map((op) => {
-                    const seleccionado = filtroTipoPersona === op.value;
-                    return (
-                      <button
-                        key={op.value}
-                        type="button"
-                        role="option"
-                        aria-selected={seleccionado}
-                        onClick={() => {
-                          setFiltroTipoPersona(seleccionado ? 'todos' : op.value);
-                          setRolMenuAbierto(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 text-sm transition-colors cursor-pointer flex items-center justify-between ${
-                          seleccionado
-                            ? 'bg-blue-50 text-[#1b2a4a] font-semibold'
-                            : 'text-slate-700 hover:bg-slate-100'
-                        }`}
-                      >
-                        <span>{op.label}</span>
-                        {seleccionado && <span className="text-xs text-[#1b2a4a]">✓</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+                {OPCIONES_ROL.map((op) => (
+                  <option key={op.value} value={op.value}>
+                    {op.label}
+                  </option>
+                ))}
+              </ComboBox>
             </div>
           </div>
 
@@ -1112,7 +1032,7 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Categoría de Persona
             </label>
-            <select
+            <ComboBox
               value={tipoPersonaModal}
               onChange={(e) => {
                 const nuevoTipo = e.target.value as 'Alumno' | 'Docente' | 'No Docente';
@@ -1121,23 +1041,25 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
                 setPersonaIdModal(p ? p._id : '');
               }}
               disabled={modoEdicion}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 disabled:bg-slate-100 disabled:text-slate-500"
+              aria-label="Categoría de Persona"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
             >
               <option value="Alumno">Alumno</option>
               <option value="Docente">Docente</option>
               <option value="No Docente">No Docente</option>
-            </select>
+            </ComboBox>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Seleccionar Persona
             </label>
-            <select
+            <ComboBox
               value={personaIdModal}
               onChange={(e) => setPersonaIdModal(e.target.value)}
               disabled={modoEdicion}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 disabled:bg-slate-100 disabled:text-slate-500"
+              aria-label="Seleccionar Persona"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
               required
             >
               <option value="">Seleccione...</option>
@@ -1146,7 +1068,7 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
                   {p.apellido}, {p.nombre} (DNI: {p.dni})
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           {tipoPersonaModal === 'Alumno' ? (
@@ -1156,7 +1078,7 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                     Tipología Reglamentaria (RN-02)
                   </label>
-                  <select
+                  <ComboBox
                     value={tipologiaModal}
                     onChange={(e) => {
                       const tip = e.target.value as TipologiaAsistenciaRN02;
@@ -1164,14 +1086,15 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
                       const cfg = TIPOLOGIAS_ASISTENCIA_RN02.find((t) => t.tipologia === tip);
                       if (cfg) setEstadoModal(cfg.estadoBase);
                     }}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 font-semibold"
+                    aria-label="Tipología Reglamentaria"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 font-semibold"
                   >
                     {TIPOLOGIAS_ASISTENCIA_RN02.map((t) => (
                       <option key={t.tipologia} value={t.tipologia}>
                         {t.etiquetaCorta}
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
 
                 <div>
@@ -1229,21 +1152,16 @@ export const AsistenciasView: React.FC<AsistenciasViewProps> = ({ usuario }) => 
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                   Estado de Asistencia
                 </label>
-                <select
+                <ComboBox
                   value={estadoModal}
                   onChange={(e) => setEstadoModal(e.target.value as 'Presente' | 'Ausente' | 'Tardanza')}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 font-bold"
+                  aria-label="Estado de Asistencia"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 font-bold"
                 >
-                  <option value="Presente" className="text-emerald-700 font-bold">
-                    Presente
-                  </option>
-                  <option value="Tardanza" className="text-amber-700 font-bold">
-                    Tardanza
-                  </option>
-                  <option value="Ausente" className="text-rose-700 font-bold">
-                    Ausente
-                  </option>
-                </select>
+                  <option value="Presente">Presente</option>
+                  <option value="Tardanza">Tardanza</option>
+                  <option value="Ausente">Ausente</option>
+                </ComboBox>
               </div>
 
               <div>

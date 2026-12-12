@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { IParentesco, IUser } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 
 export const ParentescosView: React.FC = () => {
   const [parentescos, setParentescos] = useState<IParentesco[]>([]);
@@ -215,10 +216,11 @@ export const ParentescosView: React.FC = () => {
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Padre / Tutor
             </label>
-            <select
+            <ComboBox
               value={selectedPadre}
               onChange={(e) => setSelectedPadre(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              aria-label="Padre o Tutor"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               required
             >
               <option value="">Seleccione Padre/Tutor...</option>
@@ -227,17 +229,18 @@ export const ParentescosView: React.FC = () => {
                   {pad.nombre === 'Tutor/Padre' ? `${pad.nombre} ${pad.apellido}` : `${pad.apellido}, ${pad.nombre}`} (DNI: {pad.dni})
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Alumno
             </label>
-            <select
+            <ComboBox
               value={selectedAlumno}
               onChange={(e) => setSelectedAlumno(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              aria-label="Alumno"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               required
             >
               <option value="">Seleccione Alumno...</option>
@@ -246,23 +249,24 @@ export const ParentescosView: React.FC = () => {
                   {alu.apellido}, {alu.nombre} (DNI: {alu.dni})
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Tipo de Vínculo
             </label>
-            <select
+            <ComboBox
               value={tipoVinculo}
               onChange={(e) => setTipoVinculo(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+              aria-label="Tipo de Vínculo"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
             >
               <option value="Padre">Padre</option>
               <option value="Madre">Madre</option>
               <option value="Tutor Legal">Tutor Legal</option>
               <option value="Encargado">Encargado</option>
-            </select>
+            </ComboBox>
           </div>
 
           <div className="pt-4 flex justify-end gap-2 border-t border-slate-100">

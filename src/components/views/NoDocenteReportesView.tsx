@@ -17,6 +17,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { exportarReporteConsolidadoAPdf } from '../../utils/pdfConsolidadoInstitucional.js';
+import { ComboBox } from '../ComboBox.js';
 import { validarRangoFechas } from '../../utils/dateRangeFilter.js';
 
 interface RegistroReporteItem {
@@ -308,10 +309,11 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
               <label htmlFor="rep-rol" className="block text-xs font-bold text-slate-600 mb-1.5">
                 Rol
               </label>
-              <select
+              <ComboBox
                 id="rep-rol"
                 value={rol}
                 onChange={(e) => handleRolChange(e.target.value)}
+                placeholder="Buscar rol..."
                 className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">Todos los roles</option>
@@ -319,7 +321,7 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
                 <option value="Docente">Docente</option>
                 <option value="No Docente">No Docente</option>
                 <option value="Padre">Padre/Tutor</option>
-              </select>
+              </ComboBox>
             </div>
 
             {/* Cargo (se actualiza automáticamente según el Rol) */}
@@ -327,13 +329,14 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
               <label htmlFor="rep-cargo" className="block text-xs font-bold text-slate-600 mb-1.5">
                 Cargo
               </label>
-              <select
+              <ComboBox
                 id="rep-cargo"
                 value={cargo}
                 onChange={(e) => {
                   setCargo(e.target.value);
                   setErrorMsg(null);
                 }}
+                placeholder="Buscar cargo..."
                 className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 {cargosDisponibles.length > 1 && (
@@ -344,7 +347,7 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
                     {c}
                   </option>
                 ))}
-              </select>
+              </ComboBox>
             </div>
 
             {/* Legajo */}
@@ -383,17 +386,18 @@ export const NoDocenteReportesView: React.FC<NoDocenteReportesViewProps> = ({
               <label htmlFor="rep-turno" className="block text-xs font-bold text-slate-600 mb-1.5">
                 Turno
               </label>
-              <select
+              <ComboBox
                 id="rep-turno"
                 value={turno}
                 onChange={(e) => setTurno(e.target.value)}
+                placeholder="Buscar turno..."
                 className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">Todos los turnos</option>
                 <option value="Mañana">Mañana</option>
                 <option value="Tarde">Tarde</option>
                 <option value="Noche">Noche</option>
-              </select>
+              </ComboBox>
             </div>
 
             {/* Fecha Desde */}

@@ -21,6 +21,7 @@ import {
   Users,
 } from 'lucide-react';
 import { CategoriaAuditoria, IAuditLog } from '../../types.js';
+import { ComboBox } from '../ComboBox.js';
 
 interface RespuestaAuditoria {
   registros: IAuditLog[];
@@ -310,12 +311,13 @@ export const AuditarView: React.FC = () => {
             <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
               Categoría
             </label>
-            <select
+            <ComboBox
               value={categoria}
               onChange={(e) => {
                 setCategoria(e.target.value as any);
                 setPage(1);
               }}
+              placeholder="Buscar categoría..."
               className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
             >
               <option value="todas">Todas las categorías</option>
@@ -323,19 +325,20 @@ export const AuditarView: React.FC = () => {
               <option value="asistencia">Asistencias (RN-02)</option>
               <option value="sancion">Sanciones y Convivencia (RN-03)</option>
               <option value="usuario_vinculo">Usuarios, Roles, Vínculos y Bajas</option>
-            </select>
+            </ComboBox>
           </div>
 
           <div>
             <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
               Rol Responsable
             </label>
-            <select
+            <ComboBox
               value={rolFiltro}
               onChange={(e) => {
                 setRolFiltro(e.target.value);
                 setPage(1);
               }}
+              placeholder="Buscar rol..."
               className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
             >
               <option value="Todos">Todos los roles</option>
@@ -343,7 +346,7 @@ export const AuditarView: React.FC = () => {
               <option value="No Docente">No Docente</option>
               <option value="Docente">Docente</option>
               <option value="Admin">Admin</option>
-            </select>
+            </ComboBox>
           </div>
 
           <div>

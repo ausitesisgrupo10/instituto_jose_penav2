@@ -21,8 +21,9 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react';
-import { GravedadSancion, IRegistroAcademico, IUser } from '../types.js';
+import { IRegistroAcademico, IUser, GravedadSancion } from '../types.js';
 import { Modal } from './Modal.js';
+import { ComboBox } from './ComboBox.js';
 import {
   exportarFaltasSancionesDocenteAPdf,
   FaltaSancionPdfRow,
@@ -798,16 +799,17 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
               <label htmlFor="rs-tipo" className="block text-xs font-bold text-slate-600 mb-1.5">
                 Tipo de Registro
               </label>
-              <select
+              <ComboBox
                 id="rs-tipo"
                 value={tipoFiltro}
                 onChange={(e) => setTipoFiltro(e.target.value as 'todos' | 'inasistencia' | 'sancion')}
+                placeholder="Buscar tipo..."
                 className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="todos">Todos (Faltas y Sanciones)</option>
                 <option value="inasistencia">Asistencias / Faltas</option>
                 <option value="sancion">Sanciones</option>
-              </select>
+              </ComboBox>
             </div>
           </div>
 
@@ -1072,7 +1074,7 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Tipo de Registro
             </label>
-            <select
+            <ComboBox
               value={tipoModal}
               onChange={(e) => {
                 const nuevo = e.target.value as 'inasistencia' | 'sancion';
@@ -1083,11 +1085,12 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                     : 'Observación / Llamado de atención'
                 );
               }}
+              placeholder="Buscar tipo..."
               className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
             >
               <option value="inasistencia">Asistencia / Inasistencia (RN-02)</option>
               <option value="sancion">Sanción Disciplinaria (RN-03 · AEC)</option>
-            </select>
+            </ComboBox>
           </div>
 
           {/* Asignatura (Curso y División) */}
@@ -1095,10 +1098,11 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Asignatura (Curso y División)
             </label>
-            <select
+            <ComboBox
               value={materiaIdModal}
               onChange={(e) => handleCambioMateriaModal(e.target.value)}
               disabled={modoEdicion}
+              placeholder="Buscar asignatura..."
               className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 disabled:bg-slate-100 disabled:text-slate-600"
               required
             >
@@ -1108,7 +1112,7 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                   {m.nombre_materia} — {m.curso} ({m.seccion})
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           {/* Alumno (estrictamente filtrado al curso y división de la asignatura) */}
@@ -1124,10 +1128,11 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                 </span>
               )}
             </div>
-            <select
+            <ComboBox
               value={alumnoIdModal}
               onChange={(e) => setAlumnoIdModal(e.target.value)}
               disabled={modoEdicion || alumnosPermitidosModal.length === 0}
+              placeholder="Buscar estudiante por apellido, nombre o DNI..."
               className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 disabled:bg-slate-100 disabled:text-slate-600"
               required
             >
@@ -1143,7 +1148,7 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                   ))}
                 </>
               )}
-            </select>
+            </ComboBox>
           </div>
 
           {tipoModal === 'inasistencia' ? (
@@ -1153,13 +1158,14 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                     Tipología Reglamentaria (RN-02)
                   </label>
-                  <select
+                  <ComboBox
                     value={
                       CONCEPTOS_ASISTENCIA_RN02.some((c) => c.tipologia === valorModal)
                         ? valorModal
                         : 'Inasistencia injustificada'
                     }
                     onChange={(e) => setValorModal(e.target.value as TipologiaAsistenciaRN02)}
+                    placeholder="Buscar tipología..."
                     className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                   >
                     {CONCEPTOS_ASISTENCIA_RN02.map((opt) => (
@@ -1167,7 +1173,7 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                         {opt.etiquetaCorta}
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
 
                 <div>
@@ -1230,9 +1236,10 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                         Nivel de Gravedad AEC (RN-03)
                       </label>
-                      <select
+                      <ComboBox
                         value={cfgModal.gravedad}
                         onChange={(e) => setValorModal(e.target.value as GravedadSancion)}
+                        placeholder="Buscar nivel AEC..."
                         className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                       >
                         {NIVELES_GRAVEDAD_RN03.map((n) => (
@@ -1240,7 +1247,7 @@ export const DocenteRegistrosSancionesPanel: React.FC<DocenteRegistrosSancionesP
                             {n.etiquetaCorta}
                           </option>
                         ))}
-                      </select>
+                      </ComboBox>
                     </div>
 
                     <div>

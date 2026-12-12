@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { IUser, IDashboardStats } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 import {
   exportarPDFInformeEstadistico,
   exportarPDFPlanillaAsistenciaDocente,
@@ -667,26 +668,28 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ usuario }) => {
               {/* Filtro por estado */}
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-slate-500 font-medium">Estado:</span>
-                <select
+                <ComboBox
                   value={filtroEstadoDocente}
                   onChange={(e) => setFiltroEstadoDocente(e.target.value as any)}
-                  className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700"
+                  placeholder="Estado..."
+                  className="w-36 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700"
                 >
                   <option value="Todos">Todos</option>
                   <option value="Presente">Presente</option>
                   <option value="Ausente">Ausente</option>
                   <option value="Licencia">Licencia</option>
                   <option value="Tardanza">Tardanza</option>
-                </select>
+                </ComboBox>
               </div>
 
               {/* Filtro por docente específico */}
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-slate-500 font-medium">Docente:</span>
-                <select
+                <ComboBox
                   value={filtroDocenteId}
                   onChange={(e) => setFiltroDocenteId(e.target.value)}
-                  className="max-w-[180px] px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700 truncate"
+                  placeholder="Buscar docente..."
+                  className="w-48 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#18243b]/20 text-slate-700 truncate"
                 >
                   <option value="todos">Todos los docentes</option>
                   {docentes.map((d) => (
@@ -694,7 +697,7 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ usuario }) => {
                       {d.apellido}, {d.nombre}
                     </option>
                   ))}
-                </select>
+                </ComboBox>
               </div>
 
               {/* Fecha Desde */}
@@ -1062,9 +1065,10 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ usuario }) => {
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Docente
             </label>
-            <select
+            <ComboBox
               value={docenteSeleccionado}
               onChange={(e) => setDocenteSeleccionado(e.target.value)}
+              placeholder="Buscar docente por apellido, nombre o DNI..."
               className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               required
             >
@@ -1074,23 +1078,24 @@ export const ReportesView: React.FC<ReportesViewProps> = ({ usuario }) => {
                   {d.apellido}, {d.nombre} (DNI: {d.dni})
                 </option>
               ))}
-            </select>
+            </ComboBox>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
               Estado de Asistencia
             </label>
-            <select
+            <ComboBox
               value={estadoAsistencia}
               onChange={(e) => setEstadoAsistencia(e.target.value as any)}
+              placeholder="Buscar estado..."
               className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
             >
               <option value="Presente">Presente</option>
               <option value="Ausente">Ausente</option>
               <option value="Licencia">Licencia Médica / Oficial</option>
               <option value="Tardanza">Tardanza</option>
-            </select>
+            </ComboBox>
           </div>
 
           <div>

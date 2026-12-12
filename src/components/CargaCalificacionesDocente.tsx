@@ -22,6 +22,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { IRegistroAcademico } from '../types.js';
+import { ComboBox } from './ComboBox.js';
 import {
   exportarRegistrosAcademicosAPdf,
   FilaPdfRegistroAcademico,
@@ -474,12 +475,13 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
                   No posee asignaturas asignadas actualmente.
                 </div>
               ) : (
-                <select
+                <ComboBox
                   value={materiaSeleccionada?.materia_id || ''}
                   onChange={(e) => {
                     const mat = materiasData.find((m) => m.materia_id === e.target.value) || null;
                     setMateriaSeleccionada(mat);
                   }}
+                  placeholder="Buscar asignatura..."
                   className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   {materiasData.map((m) => (
@@ -487,7 +489,7 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
                       {m.nombre_materia} - {m.curso} ({m.seccion})
                     </option>
                   ))}
-                </select>
+                </ComboBox>
               )}
             </div>
 
@@ -527,15 +529,16 @@ export const CargaCalificacionesDocente: React.FC<CargaCalificacionesDocenteProp
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Trimestre</label>
-                <select
+                <ComboBox
                   value={trimestreCarga}
                   onChange={(e) => setTrimestreCarga(Number(e.target.value))}
+                  placeholder="Buscar trimestre..."
                   className="w-full text-xs p-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value={1}>Trim. 1</option>
                   <option value={2}>Trim. 2</option>
                   <option value={3}>Trim. 3</option>
-                </select>
+                </ComboBox>
               </div>
 
               <div>

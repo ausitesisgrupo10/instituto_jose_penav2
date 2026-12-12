@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { IUser } from '../../types.js';
 import { SolicitarBajaModal } from '../SolicitarBajaModal.js';
+import { ComboBox } from '../ComboBox.js';
 import { DIRECTOR_NOTIF_EVENT, SOLICITUD_BAJA_EVENT } from '../DirectorNotificacionesBell.js';
 import { evaluarEstadoPromedio } from '../../utils/estadoPromedio.js';
 import {
@@ -524,10 +525,11 @@ export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
             />
           </div>
 
-          <select
+          <ComboBox
             value={filtroCurso}
             onChange={(e) => setFiltroCurso(e.target.value)}
-            className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+            aria-label="Filtrar por curso"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
           >
             <option value="Todos">Todos los Cursos</option>
             {['1', '2', '3', '4', '5', '6'].map((c) => (
@@ -535,37 +537,40 @@ export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
                 {c}° Año
               </option>
             ))}
-          </select>
+          </ComboBox>
 
-          <select
+          <ComboBox
             value={filtroDivision}
             onChange={(e) => setFiltroDivision(e.target.value)}
-            className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+            aria-label="Filtrar por división"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
           >
             <option value="Todas">Todas las Divisiones</option>
             <option value="A">División A</option>
             <option value="B">División B</option>
-          </select>
+          </ComboBox>
 
-          <select
+          <ComboBox
             value={filtroTurno}
             onChange={(e) => setFiltroTurno(e.target.value)}
-            className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+            aria-label="Filtrar por turno"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
           >
             <option value="Todos">Todos los Turnos</option>
             <option value="Mañana">Mañana</option>
             <option value="Tarde">Tarde</option>
-          </select>
+          </ComboBox>
 
-          <select
+          <ComboBox
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value)}
-            className="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
+            aria-label="Filtrar por estado"
+            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
           >
             <option value="Todos">Todos los Estados</option>
             <option value="Activo">Activo</option>
             <option value="Inactivo">Inactivo (Baja)</option>
-          </select>
+          </ComboBox>
         </div>
 
         <div className="overflow-x-auto">
@@ -906,16 +911,17 @@ export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
                     Estado
                   </label>
                   {esDirector ? (
-                    <select
+                    <ComboBox
                       value={form.estado}
                       onChange={(e) =>
                         setForm({ ...form, estado: e.target.value as 'Activo' | 'Inactivo' })
                       }
+                      aria-label="Estado del alumno"
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                     >
                       <option value="Activo">Activo</option>
                       <option value="Inactivo">Inactivo</option>
-                    </select>
+                    </ComboBox>
                   ) : (
                     <div>
                       <input
@@ -949,9 +955,10 @@ export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
                   <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
                     Curso
                   </label>
-                  <select
+                  <ComboBox
                     value={form.curso}
                     onChange={(e) => setForm({ ...form, curso: e.target.value })}
+                    aria-label="Curso"
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                   >
                     {['1', '2', '3', '4', '5', '6'].map((c) => (
@@ -959,33 +966,35 @@ export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
                         {c}° Año
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
                     División
                   </label>
-                  <select
+                  <ComboBox
                     value={form.division}
                     onChange={(e) => setForm({ ...form, division: e.target.value })}
+                    aria-label="División"
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                   >
                     <option value="A">A</option>
                     <option value="B">B</option>
-                  </select>
+                  </ComboBox>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
                     Turno
                   </label>
-                  <select
+                  <ComboBox
                     value={form.turno}
                     onChange={(e) => setForm({ ...form, turno: e.target.value })}
+                    aria-label="Turno"
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                   >
                     <option value="Mañana">Mañana</option>
                     <option value="Tarde">Tarde</option>
-                  </select>
+                  </ComboBox>
                 </div>
               </div>
 
@@ -1091,7 +1100,7 @@ export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
                   <label className="block text-[11px] font-bold uppercase text-slate-600 mb-1">
                     Estado de Convivencia (RN-03)
                   </label>
-                  <select
+                  <ComboBox
                     value={form.estado_convivencia}
                     onChange={(e) =>
                       setForm({
@@ -1099,11 +1108,12 @@ export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
                         estado_convivencia: e.target.value as EstadoConvivenciaAlumno,
                       })
                     }
+                    aria-label="Estado de Convivencia"
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                   >
                     <option value="Regular">Regular</option>
                     <option value="Condicional">Condicional</option>
-                  </select>
+                  </ComboBox>
                   <span className="block text-[10px] text-slate-500 mt-0.5">
                     Nivel 3 (Suspensión) pasa a Condicional con Gabinete y firma del tutor.
                   </span>
@@ -1154,9 +1164,10 @@ export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
                     <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
                       Seleccionar Padre / Tutor
                     </label>
-                    <select
+                    <ComboBox
                       value={padreMatchPorDni ? padreMatchPorDni.dni : ''}
                       onChange={(e) => setForm({ ...form, padre_dni: e.target.value })}
+                      aria-label="Seleccionar Padre o Tutor"
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                     >
                       <option value="">-- Sin padre / tutor asignado --</option>
@@ -1171,23 +1182,24 @@ export const AbmAlumnosView: React.FC<AbmAlumnosViewProps> = ({ usuario }) => {
                           </option>
                         );
                       })}
-                    </select>
+                    </ComboBox>
                   </div>
 
                   <div className="sm:col-span-3">
                     <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
                       Vínculo
                     </label>
-                    <select
+                    <ComboBox
                       value={form.tipo_vinculo}
                       onChange={(e) => setForm({ ...form, tipo_vinculo: e.target.value })}
+                      aria-label="Vínculo"
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20"
                     >
                       <option value="Padre">Padre</option>
                       <option value="Madre">Madre</option>
                       <option value="Tutor Legal">Tutor Legal</option>
                       <option value="Encargado">Encargado</option>
-                    </select>
+                    </ComboBox>
                   </div>
                 </div>
 

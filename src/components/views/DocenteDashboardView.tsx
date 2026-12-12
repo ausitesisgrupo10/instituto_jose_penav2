@@ -20,6 +20,7 @@ import {
 import { IUser } from '../../types.js';
 import { DocenteMultifiltroRegistros } from '../DocenteMultifiltroRegistros.js';
 import { CargaCalificacionesDocente } from '../CargaCalificacionesDocente.js';
+import { ComboBox } from '../ComboBox.js';
 
 interface DocenteDashboardViewProps {
   usuario: IUser | null;
@@ -488,10 +489,11 @@ export const DocenteDashboardView: React.FC<DocenteDashboardViewProps> = ({ tabI
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
                     Motivo <span className="text-rose-600">*</span>
                   </label>
-                  <select
+                  <ComboBox
                     value={motivoSolicitud}
                     onChange={(e) => setMotivoSolicitud(e.target.value)}
                     required
+                    placeholder="Seleccione o busque un motivo..."
                     className="w-full text-xs px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">Seleccione un motivo...</option>
@@ -500,7 +502,7 @@ export const DocenteDashboardView: React.FC<DocenteDashboardViewProps> = ({ tabI
                         {m}
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
 
                 <div>

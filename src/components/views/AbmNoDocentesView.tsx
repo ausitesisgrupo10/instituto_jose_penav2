@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { IUser } from '../../types.js';
 import { SolicitarBajaModal } from '../SolicitarBajaModal.js';
+import { ComboBox } from '../ComboBox.js';
 import { DIRECTOR_NOTIF_EVENT, SOLICITUD_BAJA_EVENT } from '../DirectorNotificacionesBell.js';
 
 interface NoDocenteAbmItem {
@@ -467,10 +468,11 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
             />
           </div>
 
-          <select
+          <ComboBox
             value={filtroArea}
             onChange={(e) => setFiltroArea(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            aria-label="Filtrar por Área o Usuario"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           >
             <option value="Todas">Área / Usuario: Todas</option>
             {areasDisponibles.map((area) => (
@@ -478,28 +480,30 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
                 {area}
               </option>
             ))}
-          </select>
+          </ComboBox>
 
-          <select
+          <ComboBox
             value={filtroTurno}
             onChange={(e) => setFiltroTurno(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            aria-label="Filtrar por Turno"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           >
             <option value="Todos">Turno: Todos</option>
             <option value="Mañana">Mañana</option>
             <option value="Tarde">Tarde</option>
             <option value="Noche">Noche</option>
-          </select>
+          </ComboBox>
 
-          <select
+          <ComboBox
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            aria-label="Filtrar por Estado"
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           >
             <option value="Todos">Estado: Todos</option>
             <option value="Activo">Activo</option>
             <option value="Inactivo">Inactivo</option>
-          </select>
+          </ComboBox>
         </div>
       </div>
 
@@ -748,15 +752,17 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Área / Usuario <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <ComboBox
                     value={form.area_usuario}
                     onChange={(e) => setForm({ ...form, area_usuario: e.target.value })}
+                    aria-label="Área / Usuario"
+                    required
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   >
                     <option value="Preceptoría">Preceptoría</option>
                     <option value="Secretaría">Secretaría</option>
                     <option value="Directivo">Directivo</option>
-                  </select>
+                  </ComboBox>
                 </div>
 
                 <div>
@@ -852,16 +858,17 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
                     Estado
                   </label>
                   {esDirector ? (
-                    <select
+                    <ComboBox
                       value={form.estado}
                       onChange={(e) =>
                         setForm({ ...form, estado: e.target.value as 'Activo' | 'Inactivo' })
                       }
+                      aria-label="Estado del agente"
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                     >
                       <option value="Activo">Activo</option>
                       <option value="Inactivo">Inactivo</option>
-                    </select>
+                    </ComboBox>
                   ) : (
                     <div>
                       <input
@@ -881,15 +888,16 @@ export const AbmNoDocentesView: React.FC<AbmNoDocentesViewProps> = ({ usuario })
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Turno
                   </label>
-                  <select
+                  <ComboBox
                     value={form.turno}
                     onChange={(e) => setForm({ ...form, turno: e.target.value })}
+                    aria-label="Turno"
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   >
                     <option value="Mañana">Mañana</option>
                     <option value="Tarde">Tarde</option>
                     <option value="Noche">Noche</option>
-                  </select>
+                  </ComboBox>
                 </div>
               </div>
 

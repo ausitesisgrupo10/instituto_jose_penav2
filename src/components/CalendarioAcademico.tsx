@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import { IEventoAcademico, TipoEventoAcademico, ICurso, IMateria, IUser } from '../types.js';
 import { validarRangoFechas } from '../utils/dateRangeFilter.js';
+import { ComboBox } from './ComboBox.js';
 
 interface CalendarioAcademicoProps {
   usuario?: IUser | null;
@@ -873,29 +874,31 @@ export const CalendarioAcademico: React.FC<CalendarioAcademicoProps> = ({ usuari
             </button>
 
             <div className="flex items-center gap-1.5">
-              <select
+              <ComboBox
                 value={mesActual}
                 onChange={(e) => setMesActual(parseInt(e.target.value, 10))}
-                className="bg-white/10 text-white font-bold text-xs md:text-sm rounded-lg px-2 py-1 border border-white/10 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
+                placeholder="Mes..."
+                className="w-32 bg-white/10 text-white placeholder:text-white/70 font-bold text-xs md:text-sm rounded-lg px-2 py-1 border border-white/10 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
               >
                 {MESES.map((m, idx) => (
                   <option key={m} value={idx} className="text-slate-900 bg-white">
                     {m}
                   </option>
                 ))}
-              </select>
+              </ComboBox>
 
-              <select
+              <ComboBox
                 value={anoActual}
                 onChange={(e) => setAnoActual(parseInt(e.target.value, 10))}
-                className="bg-white/10 text-white font-bold text-xs md:text-sm rounded-lg px-2 py-1 border border-white/10 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
+                placeholder="Año..."
+                className="w-20 bg-white/10 text-white placeholder:text-white/70 font-bold text-xs md:text-sm rounded-lg px-2 py-1 border border-white/10 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
               >
                 {aniosDisponibles.map((y) => (
                   <option key={y} value={y} className="text-slate-900 bg-white">
                     {y}
                   </option>
                 ))}
-              </select>
+              </ComboBox>
             </div>
 
             <button
@@ -985,16 +988,17 @@ export const CalendarioAcademico: React.FC<CalendarioAcademicoProps> = ({ usuari
         {/* Filtro por Turno, Fechas y Buscador */}
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <ComboBox
               value={filtroTurno}
               onChange={(e) => setFiltroTurno(e.target.value)}
-              className="text-[11px] font-medium bg-white text-slate-700 border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[#17253d] cursor-pointer"
+              placeholder="Buscar turno..."
+              className="w-40 text-[11px] font-medium bg-white text-slate-700 border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[#17253d] cursor-pointer"
             >
               <option value="Todos">Todos los turnos</option>
               <option value="Mañana">Turno Mañana</option>
               <option value="Tarde">Turno Tarde</option>
               <option value="Noche">Turno Noche</option>
-            </select>
+            </ComboBox>
 
             <div className="flex items-center gap-1">
               <label htmlFor="cal-fecha-desde" className="text-[10px] font-bold text-slate-500">
@@ -1762,13 +1766,14 @@ export const CalendarioAcademico: React.FC<CalendarioAcademicoProps> = ({ usuari
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     Tipo de Evento (Solo Director) *
                   </label>
-                  <select
+                  <ComboBox
                     value={nuevoTipo}
                     onChange={(e) => {
                       const nextTipo = e.target.value as TipoEventoAcademico;
                       setNuevoTipo(nextTipo);
                       setErrorFormulario(null);
                     }}
+                    placeholder="Buscar tipo de evento..."
                     className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#17253d]"
                   >
                     {TIPOS_DIRECTOR.map((op) => (
@@ -1783,7 +1788,7 @@ export const CalendarioAcademico: React.FC<CalendarioAcademicoProps> = ({ usuari
                           {CONFIG_TIPOS[eventoEditandoOriginal.tipo]?.label || eventoEditandoOriginal.tipo}
                         </option>
                       )}
-                  </select>
+                  </ComboBox>
                 </div>
 
                 <div>
@@ -1869,9 +1874,10 @@ export const CalendarioAcademico: React.FC<CalendarioAcademicoProps> = ({ usuari
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">Curso</label>
-                  <select
+                  <ComboBox
                     value={nuevoCurso}
                     onChange={(e) => setNuevoCurso(e.target.value)}
+                    placeholder="Buscar curso..."
                     className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#17253d] cursor-pointer"
                   >
                     <option value="Todos">Todos</option>
@@ -1885,14 +1891,15 @@ export const CalendarioAcademico: React.FC<CalendarioAcademicoProps> = ({ usuari
                         {curso}
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">Materia</label>
-                  <select
+                  <ComboBox
                     value={nuevaMateria}
                     onChange={(e) => setNuevaMateria(e.target.value)}
+                    placeholder="Buscar materia..."
                     className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#17253d] cursor-pointer"
                   >
                     <option value="Todos">Todos</option>
@@ -1905,14 +1912,15 @@ export const CalendarioAcademico: React.FC<CalendarioAcademicoProps> = ({ usuari
                         {materia}
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">Turno</label>
-                  <select
+                  <ComboBox
                     value={nuevoTurno}
                     onChange={(e) => setNuevoTurno(e.target.value)}
+                    placeholder="Buscar turno..."
                     className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#17253d] cursor-pointer"
                   >
                     {TURNOS_EVENTO.map((t) => (
@@ -1920,7 +1928,7 @@ export const CalendarioAcademico: React.FC<CalendarioAcademicoProps> = ({ usuari
                         {t}
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
               </div>
 

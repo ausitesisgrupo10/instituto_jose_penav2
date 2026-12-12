@@ -25,6 +25,7 @@ import {
   Users,
 } from 'lucide-react';
 import { IUser } from '../../types.js';
+import { ComboBox } from '../ComboBox.js';
 import { NoDocenteReportesView } from './NoDocenteReportesView.js';
 import {
   exportarPDFGestionDirectiva,
@@ -569,9 +570,10 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Curso / División
                   </label>
-                  <select
+                  <ComboBox
                     value={cursoDivision}
                     onChange={(e) => setCursoDivision(e.target.value)}
+                    placeholder="Buscar curso / división..."
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                   >
                     <option value="Todos">Todos</option>
@@ -580,7 +582,7 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                         {cd}
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
               )}
 
@@ -590,16 +592,17 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Trimestre
                   </label>
-                  <select
+                  <ComboBox
                     value={trimestre}
                     onChange={(e) => setTrimestre(e.target.value as 'todos' | '1' | '2' | '3')}
+                    placeholder="Buscar trimestre..."
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                   >
                     <option value="todos">Todos (T1–T3)</option>
                     <option value="1">1° Trimestre</option>
                     <option value="2">2° Trimestre</option>
                     <option value="3">3° Trimestre</option>
-                  </select>
+                  </ComboBox>
                 </div>
               )}
 
@@ -609,9 +612,10 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Semáforo Académico
                   </label>
-                  <select
+                  <ComboBox
                     value={semaforo}
                     onChange={(e) => setSemaforo(e.target.value as any)}
+                    placeholder="Buscar estado..."
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                   >
                     <option value="todos">Todos los estados</option>
@@ -619,7 +623,7 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                     <option value="amarillo">Amarillo · Recuperación (4–6,99)</option>
                     <option value="rojo">Rojo · Desaprobado (&lt; 4)</option>
                     <option value="gris">Gris · Sin evaluar</option>
-                  </select>
+                  </ComboBox>
                 </div>
               )}
 
@@ -628,9 +632,10 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Eje de Alerta
                   </label>
-                  <select
+                  <ComboBox
                     value={categoria}
                     onChange={(e) => setCategoria(e.target.value)}
+                    placeholder="Buscar eje de alerta..."
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                   >
                     <option value="todas">Todas las alertas</option>
@@ -638,7 +643,7 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                     <option value="promedio_desaprobado">Promedio Desaprobado (&lt; 4,00)</option>
                     <option value="condicionalidad_convivencia">Estado Condicional</option>
                     <option value="sanciones_acumuladas">Sanciones Acumuladas (&gt; 3)</option>
-                  </select>
+                  </ComboBox>
                 </div>
               )}
 
@@ -647,16 +652,17 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Estado de Asistencia
                   </label>
-                  <select
+                  <ComboBox
                     value={semaforo}
                     onChange={(e) => setSemaforo(e.target.value as any)}
+                    placeholder="Buscar estado..."
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                   >
                     <option value="todos">Todos los estados</option>
                     <option value="verde">Verde · Regular (&lt; 15)</option>
                     <option value="amarillo">Amarillo · Preventiva (15–19,75)</option>
                     <option value="rojo">Rojo · Crítica (≥ 20)</option>
-                  </select>
+                  </ComboBox>
                 </div>
               )}
 
@@ -666,30 +672,32 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Nivel AEC
                     </label>
-                    <select
+                    <ComboBox
                       value={nivelGravedad}
                       onChange={(e) => setNivelGravedad(e.target.value as any)}
+                      placeholder="Buscar nivel AEC..."
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                     >
                       <option value="todos">Todos los niveles</option>
                       <option value="1">Nivel 1 · Observación</option>
                       <option value="2">Nivel 2 · Apercibimiento</option>
                       <option value="3">Nivel 3 · Sanción Grave</option>
-                    </select>
+                    </ComboBox>
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Seguimiento
                     </label>
-                    <select
+                    <ComboBox
                       value={estadoFiltro}
                       onChange={(e) => setEstadoFiltro(e.target.value)}
+                      placeholder="Buscar seguimiento..."
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                     >
                       <option value="todos">Todos</option>
                       <option value="condicional">Estado Condicional</option>
                       <option value="pendiente_firma">Pendiente Firma Tutor</option>
-                    </select>
+                    </ComboBox>
                   </div>
                 </>
               )}
@@ -700,23 +708,25 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Rol del Personal
                     </label>
-                    <select
+                    <ComboBox
                       value={rolPersonal}
                       onChange={(e) => setRolPersonal(e.target.value as any)}
+                      placeholder="Buscar rol..."
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                     >
                       <option value="Todos">Docente y No Docente</option>
                       <option value="Docente">Solo Docente</option>
                       <option value="No Docente">Solo No Docente</option>
-                    </select>
+                    </ComboBox>
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                       Confirmación / Tipo
                     </label>
-                    <select
+                    <ComboBox
                       value={estadoFiltro}
                       onChange={(e) => setEstadoFiltro(e.target.value)}
+                      placeholder="Buscar estado..."
                       className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                     >
                       <option value="todos">Todos los estados</option>
@@ -727,7 +737,7 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                       <option value="Licencia">Licencia</option>
                       <option value="Tardanza">Tardanza</option>
                       <option value="Presente">Presente</option>
-                    </select>
+                    </ComboBox>
                   </div>
                 </>
               )}
@@ -737,9 +747,10 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Módulo Auditado
                   </label>
-                  <select
+                  <ComboBox
                     value={categoria}
                     onChange={(e) => setCategoria(e.target.value)}
+                    placeholder="Buscar módulo..."
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/30"
                   >
                     <option value="todas">Todos los módulos</option>
@@ -747,7 +758,7 @@ export const DirectorReportesView: React.FC<DirectorReportesViewProps> = ({ usua
                     <option value="asistencia">Asistencias</option>
                     <option value="sancion">Sanciones / Convivencia</option>
                     <option value="usuario_vinculo">Usuarios, Roles y Bajas Lógicas</option>
-                  </select>
+                  </ComboBox>
                 </div>
               )}
 

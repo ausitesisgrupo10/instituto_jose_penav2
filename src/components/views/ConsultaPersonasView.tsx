@@ -8,6 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { IUser, IMateria, IAsistencia } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 import { validarRangoFechas } from '../../utils/dateRangeFilter.js';
 
 interface FichaDocenteData {
@@ -140,17 +141,18 @@ export const ConsultaPersonasView: React.FC = () => {
             <label htmlFor="cp-categoria" className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
               Categoría
             </label>
-            <select
+            <ComboBox
               id="cp-categoria"
               value={categoria}
               onChange={(e) => setCategoria(e.target.value)}
+              placeholder="Buscar categoría..."
               className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1b2a4a]/20 cursor-pointer"
             >
               <option value="todos">Todos (Docentes, Alumnos y Padres)</option>
               <option value="Docente">Docentes</option>
               <option value="Alumno">Alumnos</option>
               <option value="Padre">Padres / Tutores</option>
-            </select>
+            </ComboBox>
           </div>
 
           <div>

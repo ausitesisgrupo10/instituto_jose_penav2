@@ -9,6 +9,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { IUser, UserRole, ICurso, ISeccion } from '../../types.js';
 import { Modal } from '../Modal.js';
+import { ComboBox } from '../ComboBox.js';
 import { validarRangoFechas } from '../../utils/dateRangeFilter.js';
 
 interface UsuariosViewProps {
@@ -417,11 +418,12 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
               />
 
               {/* Filtro por Rol */}
-              <select
+              <ComboBox
                 id="select-filtro-rol-usuario"
                 value={filtroRol}
                 onChange={(e) => setFiltroRol(e.target.value)}
-                className="px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+                aria-label="Filtrar por rol"
+                className="w-48 px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               >
                 <option value="Todos">Todos los Roles</option>
                 <option value="Admin">Administrador</option>
@@ -429,7 +431,7 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
                 <option value="No Docente">No Docente</option>
                 <option value="Alumno">Alumno</option>
                 <option value="Padre">Padre / Tutor</option>
-              </select>
+              </ComboBox>
 
               {/* Fecha Desde */}
               <div className="flex items-center gap-1.5">
@@ -623,28 +625,30 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
               <label htmlFor="select-usuario-rol" className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                 Rol <span className="text-red-500">*</span>
               </label>
-              <select
+              <ComboBox
                 id="select-usuario-rol"
                 value={rol}
                 onChange={(e) => setRol(e.target.value as UserRole)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+                required
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               >
                 <option value="Admin">Administrador</option>
                 <option value="Docente">Docente</option>
                 <option value="No Docente">No Docente</option>
                 <option value="Alumno">Alumno</option>
                 <option value="Padre">Padre / Tutor</option>
-              </select>
+              </ComboBox>
             </div>
             <div>
               <label htmlFor="select-usuario-estado" className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
                 Estado <span className="text-red-500">*</span>
               </label>
-              <select
+              <ComboBox
                 id="select-usuario-estado"
                 value={estado}
                 onChange={(e) => setEstado(e.target.value as 'Activo' | 'Inactivo')}
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
+                required
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#18243b]/20"
               >
                 <option value="Activo">Activo</option>
                 <option
@@ -653,7 +657,7 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
                 >
                   Inactivo {!esDirector ? '(Solo Director)' : ''}
                 </option>
-              </select>
+              </ComboBox>
             </div>
           </div>
 
@@ -680,7 +684,7 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
                   >
                     Curso <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <ComboBox
                     id="select-alumno-curso"
                     value={cursoId}
                     onChange={(e) => handleCursoChange(e.target.value)}
@@ -693,7 +697,7 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
                         {c.nombre_curso} ({c.nivel})
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
 
                 {/* Campo Sección */}
@@ -704,7 +708,7 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
                   >
                     Sección <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <ComboBox
                     id="select-alumno-seccion"
                     value={seccionId}
                     onChange={(e) => handleSeccionChange(e.target.value)}
@@ -717,7 +721,7 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
                         {s.nombre_seccion} ({s.turno})
                       </option>
                     ))}
-                  </select>
+                  </ComboBox>
                 </div>
 
                 {/* Campo Turno */}
@@ -728,7 +732,7 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
                   >
                     Turno <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <ComboBox
                     id="select-alumno-turno"
                     value={turno}
                     onChange={(e) => setTurno(e.target.value)}
@@ -738,7 +742,7 @@ export const UsuariosView: React.FC<UsuariosViewProps> = ({ usuario }) => {
                     <option value="Mañana">Mañana</option>
                     <option value="Tarde">Tarde</option>
                     <option value="Noche">Noche</option>
-                  </select>
+                  </ComboBox>
                 </div>
               </div>
             </div>
